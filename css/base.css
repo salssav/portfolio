@@ -133,15 +133,17 @@ h1, h2, h3, p { margin: 0; font-weight: 400; }
 }
 .page__note { color: var(--ink-soft); font-size: var(--size-small); line-height: 1.6; }
 
-/* a plain list of links, styled like the menu, starting level with it */
-.links a {
+/* a plain list of links, starting level with the menu.
+   The links themselves are classic web-blue and underlined. */
+.links li {
   font-size: var(--size-small);
   letter-spacing: 0.02em;
   line-height: 1.6;
-  background-image: linear-gradient(currentColor, currentColor);
-  background-size: 0% 1px;
-  background-position: 0 100%;
-  background-repeat: no-repeat;
-  transition: background-size 0.35s ease;
 }
-.links a:hover { background-size: 100% 1px; }
+.links a {
+  color: #0000ee;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.15em;
+}
+.links a:hover { text-decoration-thickness: 2px; }

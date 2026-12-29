@@ -27,19 +27,9 @@
 }
 .hero.is-fogged .hero__fog { opacity: 1; }
 
-/* menu and line float over the fog; a soft white halo keeps them readable once it's wiped */
-.home-page .site-header,
-.home__line {
+/* the menu floats over the fog; a soft white halo keeps it readable once it's wiped */
+.home-page .site-header {
   text-shadow: 0 0 1em #fff, 0 0 0.3em #fff;
-}
-
-.home__line {
-  position: fixed;
-  z-index: 10;
-  left: var(--gutter);
-  bottom: var(--gutter);
-  max-width: 24ch;
-  pointer-events: none;      /* wiping carries on over it */
 }
 
 /* on the home page the menu floats over the fog on phones too */
