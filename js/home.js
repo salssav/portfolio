@@ -1,18 +1,15 @@
 (function () {
   'use strict';
-  var print = document.querySelector('.print');
-  var glass = print && print.querySelector('.print__glass');
-  if (!glass || !window.Fog) return;
+  var hero = document.querySelector('.hero');
+  if (!hero || !window.Fog) return;
 
-  Fog.mount(glass, {
-    src: glass.querySelector('.print__photo').getAttribute('src'),
+  Fog.mount(hero, {
+    src: hero.querySelector('.hero__photo').getAttribute('src'),
     texture: null,            // e.g. 'assets/img/plastic-scan.jpg' once you have real scans
-    milk: [246, 246, 244],    // whiter film, to sit quietly on the white page
-    brush: 80,
+    milk: [246, 246, 244],    // a white film, to match the white site
     onReady: function () {
       // let the browser paint the sharp photo first, then it steams up
-      requestAnimationFrame(function () { glass.classList.add('is-fogged'); });
-    },
-    onFirstWipe: function () { print.classList.add('is-wiped'); }
+      requestAnimationFrame(function () { hero.classList.add('is-fogged'); });
+    }
   });
 })();
