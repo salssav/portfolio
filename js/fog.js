@@ -4,16 +4,17 @@
  * A foggy, translucent film over a photo. The visitor wipes it away with the
  * cursor (or a finger), and it slowly comes back when they stop.
  *
- *   Fog.mount(element, { src: 'photo.jpg' })
+ *   Fog.mount(element, { media: element.querySelector('img, video') })
  *
- * Keep a normal <img> of the photo inside the element: it carries the alt
- * text and shows if JavaScript fails. Once the fog is ready the element gets
+ * Works with a photo (<img>) or a video (<video>: .mp4, .mov, .webm).
+ * Keep that element inside the fogged element: it carries the alt text
+ * (or aria-label) and still shows if JavaScript fails. Once the fog is ready the element gets
  * the class "fog-ready", and the photo is drawn on canvas instead, so it can
  * be treated (see js/ethereal.js and the `paint` option).
  *
  * Layers, bottom to top:
- *   base    the photo, sharp, with any treatment            (painted once)
- *   fog     base blurred + milky film (+ optional scan)      (painted once)
+ *   base    the photo, sharp, with any treatment            (once; every frame for video)
+ *   fog     base blurred + milky film (+ optional scan)      (once; every frame for video)
  *   mask    where the fog has been wiped                     (low-res, soft)
  *   visible canvas = fog − mask, drawn over base.
  */
@@ -21,7 +22,8 @@
   'use strict';
 
   var DEFAULTS = {
-    src: null,               // photo under the fog (required)
+    media: null,             // the <img> or <video> under the fog (or give src for a photo)
+    src: null,               // photo url, if there's no media element
     focus: [0.5, 0.5],       // which point of the photo stays in frame when cropped (0–1, 0–1)
     paint: null,             // function (ctx, img, w, h, info) that draws the treated photo; null = plain
     texture: null,           // optional url of a scanned plastic/resin texture, laid on the fog
@@ -41,6 +43,8 @@
 
   var MASK_SCALE = 0.5;      // mask resolution relative to the canvas (it's soft anyway)
   var MAX_PIXELS = 2.4e6;    // cap on canvas size (≈ 2000×1200)
+  var VIDEO_PIXELS = 1.2e6;  // video repaints every frame, so it gets a smaller cap
+  var VIDEO_FOG_SCALE = 0.3; // …and its fog (blurry anyway) is drawn at 30% size
 
   /* ---------- helpers (also used by ethereal.js) ---------- */
 
@@ -61,11 +65,31 @@
     });
   }
 
+  // resolve once a video has its first frame, and start it (muted, looping, inline)
+  function loadVideo(video) {
+    video.muted = true;
+    video.loop = true;
+    video.playsInline = true;
+    video.setAttribute('playsinline', '');
+    return new Promise(function (resolve, reject) {
+      if (video.readyState >= 2) return resolve(video);
+      if (video.error) return reject(video.error);
+      video.addEventListener('loadeddata', function () { resolve(video); }, { once: true });
+      video.addEventListener('error', function () { reject(video.error); }, { once: true });
+      if (video.preload === 'none') video.preload = 'auto';
+    });
+  }
+
+  // natural size of an image, video or canvas
+  function sizeOf(src) {
+    return [src.naturalWidth || src.videoWidth || src.width, src.naturalHeight || src.videoHeight || src.height];
+  }
+
   // object-fit: cover around a focus point, with optional bleed so blurred edges don't go dark
   function drawCover(ctx, src, w, h, bleed, focus) {
     bleed = bleed || 0;
     focus = focus || [0.5, 0.5];
-    var iw = src.naturalWidth || src.width, ih = src.naturalHeight || src.height;
+    var size = sizeOf(src), iw = size[0], ih = size[1];
     var bw = w + bleed * 2, bh = h + bleed * 2;
     var s = Math.max(bw / iw, bh / ih);
     var dw = iw * s, dh = ih * s;
@@ -119,9 +143,16 @@
     var ctx = canvas.getContext('2d');
     var bctx = baseCanvas.getContext('2d');
 
+    var media = o.media || null;
+    var isVideo = media && media.tagName === 'VIDEO';
+    var live = false;        // a playing video: repaint every frame
+    var VS = 1;              // size of the fog canvases relative to the base
+    var MS = MASK_SCALE;     // size of the mask relative to the base
+    var lastFrame = -1;
+
     var photo = null, scan = null;
-    var fog, tex, mask, mctx, brushImg;
-    var W = 0, H = 0, dpr = 1, cssW = 0, cssH = 0, brushR = 0;
+    var fog, fctx, tex, mask, mctx, brushImg;
+    var W = 0, H = 0, FW = 0, FH = 0, dpr = 1, cssW = 0, cssH = 0, brushR = 0;
 
     var hasMask = false, maskAlpha = 1, erodeAcc = 0;
     var lastMove = 0, lastTick = 0, raf = 0;
@@ -135,50 +166,34 @@
       cssW = rect.width; cssH = rect.height;
       if (!cssW || !cssH || !photo) return;
 
+      var cap = live ? VIDEO_PIXELS : MAX_PIXELS;
+      VS = live ? VIDEO_FOG_SCALE : 1;
+      MS = live ? VIDEO_FOG_SCALE : MASK_SCALE;
       dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      if (cssW * cssH * dpr * dpr > MAX_PIXELS) dpr = Math.sqrt(MAX_PIXELS / (cssW * cssH));
+      if (cssW * cssH * dpr * dpr > cap) dpr = Math.sqrt(cap / (cssW * cssH));
       W = Math.round(cssW * dpr); H = Math.round(cssH * dpr);
-      canvas.width = baseCanvas.width = W;
-      canvas.height = baseCanvas.height = H;
-
-      // the sharp photo, treated
-      bctx.clearRect(0, 0, W, H);
-      if (o.paint) o.paint(bctx, photo, W, H, { dpr: dpr, focus: o.focus });
-      else drawCover(bctx, photo, W, H, 0, o.focus);
+      FW = Math.max(1, Math.round(W * VS)); FH = Math.max(1, Math.round(H * VS));
+      baseCanvas.width = W; baseCanvas.height = H;
+      canvas.width = FW; canvas.height = FH;
 
       // optional scanned texture
       tex = null;
       if (scan) {
-        tex = makeCanvas(W, H);
-        drawCover(tex.getContext('2d'), scan, W, H, 0);
+        tex = makeCanvas(FW, FH);
+        drawCover(tex.getContext('2d'), scan, FW, FH, 0);
       }
 
-      // fog = the same treated photo, blurred, under an uneven milky film
-      fog = makeCanvas(W, H);
-      var f = fog.getContext('2d');
-      drawBlurred(f, baseCanvas, W, H, o.blur * dpr);
-      var milk = o.milk.join(',');
-      f.fillStyle = 'rgba(' + milk + ',' + o.milkOpacity + ')';
-      f.fillRect(0, 0, W, H);
-      // condensation gathers lower down: a touch thicker toward the bottom
-      var grad = f.createLinearGradient(0, 0, 0, H);
-      grad.addColorStop(0, 'rgba(' + milk + ',0)');
-      grad.addColorStop(1, 'rgba(' + milk + ',0.16)');
-      f.fillStyle = grad;
-      f.fillRect(0, 0, W, H);
-      if (tex) {
-        f.globalCompositeOperation = o.textureBlend;
-        f.drawImage(tex, 0, 0);
-        f.globalCompositeOperation = 'source-over';
-      }
+      fog = makeCanvas(FW, FH);
+      fctx = fog.getContext('2d');
+      paintFrame();
 
       // wipe mask + brush
-      mask = makeCanvas(W * MASK_SCALE, H * MASK_SCALE);
+      mask = makeCanvas(W * MS, H * MS);
       mctx = mask.getContext('2d');
       hasMask = false; maskAlpha = 1;
 
       var minDim = Math.min(cssW, cssH);
-      brushR = Math.max(42, o.brush * Math.min(1, minDim / 820)) * dpr * MASK_SCALE;
+      brushR = Math.max(42, o.brush * Math.min(1, minDim / 820)) * dpr * MS;
       brushImg = makeCanvas(brushR * 2, brushR * 2);
       var b = brushImg.getContext('2d');
       var bg = b.createRadialGradient(brushR, brushR, 0, brushR, brushR, brushR);
@@ -191,16 +206,44 @@
       render();
     }
 
+    // the sharp (treated) photo or video frame, and the fog made from it
+    function paintFrame() {
+      bctx.globalCompositeOperation = 'source-over';
+      bctx.globalAlpha = 1;
+      bctx.clearRect(0, 0, W, H);
+      if (o.paint) o.paint(bctx, photo, W, H, { dpr: dpr, focus: o.focus, live: live });
+      else drawCover(bctx, photo, W, H, 0, o.focus);
+
+      // fog = the same image, blurred, under an uneven milky film
+      fctx.globalCompositeOperation = 'source-over';
+      fctx.clearRect(0, 0, FW, FH);
+      drawBlurred(fctx, baseCanvas, FW, FH, o.blur * dpr * VS);
+      var milk = o.milk.join(',');
+      fctx.fillStyle = 'rgba(' + milk + ',' + o.milkOpacity + ')';
+      fctx.fillRect(0, 0, FW, FH);
+      // condensation gathers lower down: a touch thicker toward the bottom
+      var grad = fctx.createLinearGradient(0, 0, 0, FH);
+      grad.addColorStop(0, 'rgba(' + milk + ',0)');
+      grad.addColorStop(1, 'rgba(' + milk + ',0.16)');
+      fctx.fillStyle = grad;
+      fctx.fillRect(0, 0, FW, FH);
+      if (tex) {
+        fctx.globalCompositeOperation = o.textureBlend;
+        fctx.drawImage(tex, 0, 0);
+        fctx.globalCompositeOperation = 'source-over';
+      }
+    }
+
     function render() {
       if (!W) return;
       ctx.globalCompositeOperation = 'source-over';
       ctx.globalAlpha = 1;
-      ctx.clearRect(0, 0, W, H);
+      ctx.clearRect(0, 0, FW, FH);
       ctx.drawImage(fog, 0, 0);
       if (hasMask && maskAlpha > 0) {
         ctx.globalCompositeOperation = 'destination-out';
         ctx.globalAlpha = maskAlpha;
-        ctx.drawImage(mask, 0, 0, W, H);
+        ctx.drawImage(mask, 0, 0, FW, FH);
         if (tex && o.film > 0) {
           ctx.globalCompositeOperation = o.textureBlend;
           ctx.globalAlpha = o.film;
@@ -223,12 +266,20 @@
 
     function tick(now) {
       raf = 0;
-      if (!hasMask || !visible || destroyed) return;
+      if ((!hasMask && !live) || !visible || destroyed) return;
       var dt = Math.min(100, now - (lastTick || now));
       lastTick = now;
       var idle = now - lastMove;
 
-      if (idle < o.returnDelay) {
+      // video: repaint only when it has moved on to a new frame
+      if (live && photo.currentTime !== lastFrame) {
+        lastFrame = photo.currentTime;
+        paintFrame();
+      }
+
+      if (!hasMask) {
+        // nothing wiped: just the fogged video
+      } else if (idle < o.returnDelay) {
         // still wiping: old trails erode very slowly, so the glass never fully clears
         erodeAcc += dt;
         if (erodeAcc > 120) { fadeMask(0.965); erodeAcc = 0; }
@@ -242,7 +293,7 @@
         }
       }
       render();
-      if (hasMask) raf = requestAnimationFrame(tick);
+      if (hasMask || live) raf = requestAnimationFrame(tick);
     }
 
     function wake() {
@@ -257,8 +308,8 @@
 
     function wipeTo(cx, cy) {
       var rect = canvas.getBoundingClientRect();
-      var x = (cx - rect.left) * dpr * MASK_SCALE;
-      var y = (cy - rect.top) * dpr * MASK_SCALE;
+      var x = (cx - rect.left) / rect.width * mask.width;
+      var y = (cy - rect.top) / rect.height * mask.height;
 
       if (maskAlpha < 1) { fadeMask(maskAlpha); maskAlpha = 1; } // fog was coming back: keep what's there
 
@@ -299,9 +350,16 @@
 
     var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (entries) {
       visible = entries[0].isIntersecting && !document.hidden;
-      if (visible) wake();
+      syncPlayback();
     }) : null;
-    function onVisibility() { visible = !document.hidden; if (visible) wake(); }
+    function onVisibility() { visible = !document.hidden; syncPlayback(); }
+    function syncPlayback() {
+      if (live) {
+        if (visible) { var p = photo.play(); if (p && p.catch) p.catch(function () {}); }
+        else photo.pause();
+      }
+      if (visible) wake();
+    }
 
     var resizeTimer = 0, lastSize = '';
     var ro = 'ResizeObserver' in window ? new ResizeObserver(function () {
@@ -314,13 +372,25 @@
 
     /* ---------- start ---------- */
 
-    var loads = [loadImage(o.src)];
+    var first;
+    if (isVideo) first = loadVideo(media);
+    else if (media && media.complete && media.naturalWidth) first = Promise.resolve(media);
+    else first = loadImage(o.src || (media && (media.currentSrc || media.src)));
+    var loads = [first];
     if (o.texture) loads.push(loadImage(o.texture).catch(function () { return null; }));
 
     Promise.all(loads).then(function (imgs) {
       if (destroyed) return;
       photo = imgs[0];
       scan = imgs[1] || null;
+      if (isVideo) {
+        if (reduced) photo.pause();           // reduced motion: a still, softly fogged frame
+        else {
+          live = true;
+          var p = photo.play();
+          if (p && p.catch) p.catch(function () {}); // autoplay refused: we still show the first frame
+        }
+      }
       build();
       el.classList.add('fog-ready');
       lastSize = Math.round(cssW) + 'x' + Math.round(cssH);
@@ -335,7 +405,8 @@
         el.addEventListener('pointercancel', onUp, { passive: true });
         el.addEventListener('pointerleave', onLeave, { passive: true });
       }
-      if (o.onReady) o.onReady({ reduced: reduced });
+      if (live) wake();
+      if (o.onReady) o.onReady({ reduced: reduced, video: isVideo });
     }).catch(function () {
       // photo failed to load: leave the plain <img> showing, no fog
       el.classList.add('fog-failed');

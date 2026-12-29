@@ -38,6 +38,14 @@
     grain: 0.08            // 0–1
   };
 
+  // one reusable scratch canvas, so a video doesn't allocate a new one every frame
+  var scratchCanvas = null;
+  function scratch(w, h) {
+    if (!scratchCanvas) scratchCanvas = Fog.makeCanvas(w, h);
+    if (scratchCanvas.width !== w || scratchCanvas.height !== h) { scratchCanvas.width = w; scratchCanvas.height = h; }
+    return scratchCanvas;
+  }
+
   var grainTile = null;
   function grainPattern(ctx) {
     if (!grainTile) {
@@ -86,11 +94,14 @@
 
     // 3. bloom
     if (o.bloom > 0) {
-      var copy = Fog.makeCanvas(w, h);
-      Fog.drawBlurred(copy.getContext('2d'), ctx.canvas, w, h, Math.max(4, o.bloomRadius * w));
+      // worked out at quarter size: it's a blur anyway, and this keeps video smooth
+      var bw = Math.max(1, Math.round(w / 4)), bh = Math.max(1, Math.round(h / 4));
+      var copy = scratch(bw, bh), cctx = copy.getContext('2d');
+      cctx.clearRect(0, 0, bw, bh);
+      Fog.drawBlurred(cctx, ctx.canvas, bw, bh, Math.max(1, o.bloomRadius * bw));
       ctx.globalCompositeOperation = 'screen';
       ctx.globalAlpha = o.bloom;
-      ctx.drawImage(copy, 0, 0);
+      ctx.drawImage(copy, 0, 0, w, h);
       ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = 'source-over';
     }
@@ -122,12 +133,15 @@
 
     // 6. grain
     if (o.grain > 0) {
+      ctx.save();
       ctx.globalCompositeOperation = 'overlay';
       ctx.globalAlpha = o.grain;
+      // on video the grain dances from frame to frame, like real film
+      var jx = info && info.live ? Math.random() * 160 : 0, jy = info && info.live ? Math.random() * 160 : 0;
+      ctx.translate(-jx, -jy);
       ctx.fillStyle = grainPattern(ctx);
-      ctx.fillRect(0, 0, w, h);
-      ctx.globalAlpha = 1;
-      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillRect(0, 0, w + jx, h + jy);
+      ctx.restore();
     }
   }
 
