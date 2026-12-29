@@ -1,0 +1,133 @@
+/* ---------- fonts ---------- */
+
+/* Sneaky Times — display only (name, headings).
+   Drop the file into /fonts and fix the filename here if it differs. */
+@font-face {
+  font-family: "Sneaky Times";
+  src: url("../fonts/SneakyTimes.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("../fonts/ibm-plex-mono-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("../fonts/ibm-plex-mono-400-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+/* ---------- tokens ---------- */
+
+:root {
+  --ink: #1c1c1c;
+  --ink-soft: #5b5955;
+  --paper: #e8e6e1;          /* muted, from the background photo — retune once the real one is in */
+  --mist: rgb(236 233 228);
+  --glow: rgb(240 238 234 / 0.75);
+
+  --font-display: "Sneaky Times", "Times New Roman", Times, serif;
+  --font-text: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  --size-small: 0.75rem;     /* 12px — menu, labels, captions */
+  --size-text: 0.875rem;     /* 14px — body */
+  --gutter: clamp(1rem, 2.5vw, 1.75rem);
+}
+
+/* ---------- reset-ish ---------- */
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-text);
+  font-size: var(--size-text);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+img, canvas { display: block; max-width: 100%; }
+a { color: inherit; text-decoration: none; }
+ul { list-style: none; margin: 0; padding: 0; }
+h1, h2, h3, p { margin: 0; font-weight: 400; }
+
+/* ---------- shared bits ---------- */
+
+.skip {
+  position: absolute;
+  left: var(--gutter);
+  top: -100px;
+  z-index: 100;
+  padding: 0.5em 0.75em;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: var(--size-small);
+}
+.skip:focus { top: var(--gutter); }
+
+:focus-visible {
+  outline: 1px solid var(--ink);
+  outline-offset: 4px;
+}
+
+.label {
+  font-size: var(--size-small);
+  letter-spacing: 0.02em;
+}
+
+.nav ul { display: flex; gap: 1.5em; }
+.nav a {
+  font-size: var(--size-small);
+  letter-spacing: 0.02em;
+  padding: 0.25em 0;          /* bigger tap target without changing the look */
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transition: background-size 0.35s ease;
+}
+.nav a:hover,
+.nav a[aria-current="page"] { background-size: 100% 1px; }
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* ---------- simple inner pages (until they're designed) ---------- */
+
+.page {
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: var(--gutter);
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 4rem;
+}
+.page__header { display: flex; justify-content: space-between; align-items: baseline; }
+.page__title {
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 8vw, 6rem);
+  line-height: 0.95;
+  letter-spacing: -0.01em;
+}
+.page__note { margin-top: 1rem; color: var(--ink-soft); font-size: var(--size-small); }

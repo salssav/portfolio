@@ -1,0 +1,7 @@
+# Moodboard images are other artists' work: keep them local, don't publish them in a public repo
+references/moodboard/
+
+# OS / editor clutter
+.DS_Store
+Thumbs.db
+desktop.ini

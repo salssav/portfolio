@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000">
+  <!-- PLACEHOLDER — replace with Valentina's own photo (assets/img/hero.jpg) -->
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#dedbd5"/>
+      <stop offset="1" stop-color="#b9b5ae"/>
+    </linearGradient>
+    <linearGradient id="print" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a9bcc2"/>
+      <stop offset=".55" stop-color="#6f8f99"/>
+      <stop offset="1" stop-color="#3f5c66"/>
+    </linearGradient>
+    <radialGradient id="petal" cx=".35" cy=".3" r=".8">
+      <stop offset="0" stop-color="#f0c9c2"/>
+      <stop offset=".55" stop-color="#cf9497"/>
+      <stop offset="1" stop-color="#8e5a66"/>
+    </radialGradient>
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="table" tableValues="0 .22"/></feComponentTransfer>
+    </filter>
+  </defs>
+
+  <rect width="1600" height="1000" fill="url(#wall)"/>
+
+  <g transform="rotate(-2.5 900 480)">
+    <!-- hard shadow of the print -->
+    <rect x="578" y="132" width="700" height="700" fill="#8d8983" opacity=".35"/>
+    <rect x="560" y="120" width="700" height="700" fill="#f1eee8"/>
+    <rect x="592" y="152" width="636" height="460" fill="url(#print)"/>
+    <!-- an abstract flower, crisp edges -->
+    <g transform="translate(910 380)">
+      <ellipse rx="70" ry="150" fill="url(#petal)" transform="rotate(0)   translate(0 -110)"/>
+      <ellipse rx="70" ry="150" fill="url(#petal)" transform="rotate(72)  translate(0 -110)"/>
+      <ellipse rx="70" ry="150" fill="url(#petal)" transform="rotate(144) translate(0 -110)"/>
+      <ellipse rx="70" ry="150" fill="url(#petal)" transform="rotate(216) translate(0 -110)"/>
+      <ellipse rx="70" ry="150" fill="url(#petal)" transform="rotate(288) translate(0 -110)"/>
+      <circle r="38" fill="#e8d9a8"/>
+      <circle r="38" fill="none" stroke="#7a5b3a" stroke-width="2" stroke-dasharray="2 5"/>
+    </g>
+    <!-- printed text: small, sharp, rewarding to uncover -->
+    <g font-family="Georgia, 'Times New Roman', serif" fill="#2a2a2a">
+      <text x="600" y="660" font-size="34" font-style="italic">fig. 01</text>
+      <text x="1220" y="660" font-size="14" text-anchor="end" font-family="'Courier New', monospace">PLACEHOLDER — REPLACE WITH YOUR PHOTO</text>
+    </g>
+    <g font-family="'Courier New', monospace" font-size="15" fill="#3a3a3a">
+      <text x="600" y="705">01  02  03  04  05  06  07  08  09  10  11  12  13  14  15  16</text>
+      <text x="600" y="735">17  18  19  20  21  22  23  24  25  26  27  28  29  30  31</text>
+      <text x="600" y="790" font-size="12" fill="#6a6a6a">behind the plastic / something precious, partly hidden</text>
+    </g>
+  </g>
+
+  <!-- a strip of tape -->
+  <rect x="840" y="88" width="150" height="46" fill="#efe9d8" opacity=".75" transform="rotate(4 915 111)"/>
+
+  <rect width="1600" height="1000" fill="#000" filter="url(#grain)"/>
+</svg>
