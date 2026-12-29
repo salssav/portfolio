@@ -27,24 +27,22 @@
     <h1 class="visually-hidden">Valentina, UX/UI designer &amp; creative developer</h1>
 
     <div class="hero">
-      <!-- Background: a video (.mp4, .mov, .webm) or a photo. Use ONE of the two. -->
-      <video class="hero__photo"
-             src="assets/IMG_6557.mov"
-             autoplay muted loop playsinline preload="auto"
-             aria-label="A short video of Valentina, seen through mist."></video>
-      <!--
+      <!-- Background: a photo (.jpg .png .webp) or a video (.mp4 .mov .webm).
+           Just change src; the right player is picked automatically. -->
       <img class="hero__photo"
-           src="assets/image00005.jpeg"
-           alt="Valentina, seen through mist."
+           src="assets/image00001.jpeg"
+           alt="Valentina, seen through misted plastic."
            fetchpriority="high">
-      -->
       <canvas class="hero__base" data-fog-base aria-hidden="true"></canvas>
+      <canvas class="hero__film" aria-hidden="true"></canvas>
+      <div class="hero__sheen" aria-hidden="true"></div>
       <canvas class="hero__fog" data-fog aria-hidden="true"></canvas>
     </div>
   </main>
 
   <script src="js/fog.js"></script>
   <script src="js/ethereal.js"></script>
+  <script src="js/plastic.js"></script>
   <script src="js/home.js"></script>
 </body>
 </html>

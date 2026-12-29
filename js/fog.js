@@ -80,6 +80,29 @@
     });
   }
 
+  // A photo put in a <video> tag (or a video in an <img>) can't play: swap in the right tag.
+  var VIDEO_FILE = /\.(mp4|mov|m4v|webm|ogv)(\?|#|$)/i;
+  var IMAGE_FILE = /\.(jpe?g|png|gif|webp|avif|svg)(\?|#|$)/i;
+  function fixMediaTag(el) {
+    if (!el) return el;
+    var src = el.getAttribute('src') || '';
+    var swap = null;
+    if (el.tagName === 'VIDEO' && IMAGE_FILE.test(src)) {
+      swap = document.createElement('img');
+      swap.alt = el.getAttribute('aria-label') || '';
+    } else if (el.tagName === 'IMG' && VIDEO_FILE.test(src)) {
+      swap = document.createElement('video');
+      swap.setAttribute('aria-label', el.alt || '');
+      swap.autoplay = swap.muted = swap.loop = true;
+      swap.setAttribute('playsinline', '');
+    }
+    if (!swap) return el;
+    swap.className = el.className;
+    swap.src = src;
+    el.parentNode.replaceChild(swap, el);
+    return swap;
+  }
+
   // natural size of an image, video or canvas
   function sizeOf(src) {
     return [src.naturalWidth || src.videoWidth || src.width, src.naturalHeight || src.videoHeight || src.height];
@@ -143,7 +166,7 @@
     var ctx = canvas.getContext('2d');
     var bctx = baseCanvas.getContext('2d');
 
-    var media = o.media || null;
+    var media = fixMediaTag(o.media || null);
     var isVideo = media && media.tagName === 'VIDEO';
     var live = false;        // a playing video: repaint every frame
     var VS = 1;              // size of the fog canvases relative to the base

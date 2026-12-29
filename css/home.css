@@ -13,6 +13,7 @@
 
 .hero__photo,
 .hero__base,
+.hero__film,
 .hero__fog {
   position: absolute;
   inset: 0;
@@ -27,6 +28,26 @@
 .hero__base { visibility: hidden; }
 .hero.fog-ready .hero__base { visibility: visible; }
 .hero.fog-ready .hero__photo { opacity: 0; }
+
+/* the plastic film (js/plastic.js): only visible where the fog is wiped */
+.hero__film,
+.hero__sheen { pointer-events: none; }
+.hero__film { mix-blend-mode: hard-light; } /* grey = no change; works on light and dark photos alike */
+.hero__sheen {
+  position: absolute;
+  inset: -8%;                /* larger than the frame, so drifting never shows an edge */
+  mix-blend-mode: screen;
+  background:
+    linear-gradient(112deg,
+      transparent 18%,
+      rgb(255 255 255 / 0.55) 31%,
+      transparent 42%,
+      transparent 58%,
+      rgb(255 255 255 / 0.3) 64%,
+      transparent 70%);
+  transition: transform 1.4s cubic-bezier(0.2, 0.6, 0.2, 1);
+  will-change: transform;
+}
 
 /* The fog "steams up" over the sharp photo once it's ready. */
 .hero__fog {

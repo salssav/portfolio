@@ -3,23 +3,37 @@
   var hero = document.querySelector('.hero');
   if (!hero || !window.Fog) return;
 
+  // The plastic film over the photo: creases + a glossy sheen (js/plastic.js).
+  if (window.Plastic) Plastic.mount(hero, {
+    creases: 0.55,            // 0 = no folds, 1 = strong folds
+    count: 22,                // how many creases
+    softness: 2,              // higher = softer, more out of focus
+    sheen: 0.5,               // glossy highlight, 0–1
+    follow: 28,               // how far the sheen drifts with the cursor (px)
+    seed: 5                   // change for a different pattern of folds
+  });
+
   Fog.mount(hero, {
-    media: hero.querySelector('.hero__photo'), // the <img> or <video> in index.html
+    media: hero.querySelector('.hero__photo'), // the photo or video in index.html
     focus: [0.5, 0.5],        // which point stays in frame when cropped (0–1 across, 0–1 down)
     milk: [246, 246, 244],    // a white film, to match the white site
+
+    // how quickly the fog comes back
+    returnDelay: 350,         // ms of stillness before it starts
+    returnTime: 1600,         // ms to fully return
 
     // The "mystical" look. Every dial is explained in js/ethereal.js;
     // anything left out uses the default there. Set a dial to 0 to switch it off.
     paint: window.Ethereal && Ethereal.painter({
       saturate: 0.55,
       contrast: 0.82,
-      brightness: 1.1,
-      lift: 0.08,
+      brightness: 1.0,
+      lift: 0.05,
       tint: [196, 204, 232],  // lilac-blue
       tintAmount: 0.6,
-      bloom: 0.4,
+      bloom: 0.3,
       glowAt: [0.8, 0.42],    // a soft light falling here
-      glow: 0.25,
+      glow: 0.15,
       vignette: 0.55,
       grain: 0.08
     }),
