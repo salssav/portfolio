@@ -4,35 +4,36 @@
  * A foggy, translucent film over a photo. The visitor wipes it away with the
  * cursor (or a finger), and it slowly comes back when they stop.
  *
- *   Fog.mount(element, { src: 'photo.jpg', texture: 'plastic-scan.jpg' })
+ *   Fog.mount(element, { src: 'photo.jpg' })
  *
- * The element needs a <canvas> child (or one is created). The sharp photo is
- * NOT drawn here: put it in the page as a normal <img> under the canvas, so it
- * has alt text, loads early and still shows if JavaScript fails.
+ * Keep a normal <img> of the photo inside the element: it carries the alt
+ * text and shows if JavaScript fails. Once the fog is ready the element gets
+ * the class "fog-ready", and the photo is drawn on canvas instead, so it can
+ * be treated (see js/ethereal.js and the `paint` option).
  *
- * How it works — one visible canvas, three offscreen ones:
- *   fog     blurred photo + milky film + plastic texture  (painted once)
- *   tex     the plastic texture alone                      (painted once)
- *   mask    where the fog has been wiped                   (low-res, soft)
- *   frame = fog − mask, then a faint pass of tex on top so the plastic is
- *           still there even where it's been wiped clean.
+ * Layers, bottom to top:
+ *   base    the photo, sharp, with any treatment            (painted once)
+ *   fog     base blurred + milky film (+ optional scan)      (painted once)
+ *   mask    where the fog has been wiped                     (low-res, soft)
+ *   visible canvas = fog − mask, drawn over base.
  */
 (function () {
   'use strict';
 
   var DEFAULTS = {
     src: null,               // photo under the fog (required)
-    texture: null,           // url of a scanned plastic/resin texture; null = procedural placeholder
-    textureBlend: 'screen',  // how a scanned texture sits on the fog (scans on black → 'screen')
+    focus: [0.5, 0.5],       // which point of the photo stays in frame when cropped (0–1, 0–1)
+    paint: null,             // function (ctx, img, w, h, info) that draws the treated photo; null = plain
+    texture: null,           // optional url of a scanned plastic/resin texture, laid on the fog
+    textureBlend: 'screen',
+    film: 0.3,               // how much of that texture stays after wiping (0–1)
     blur: 22,                // fog blur, css px
     milk: [236, 233, 228],   // colour of the film
     milkOpacity: 0.44,
-    film: 0.3,               // how much plastic texture stays visible after wiping (0–1)
     brush: 95,               // brush radius, css px (scaled down on small screens)
     returnDelay: 900,        // ms of stillness before the fog starts coming back
     returnTime: 4200,        // ms for it to fully come back
     hover: true,             // mouse wipes on hover; touch/pen always wipe on drag
-    seed: 11,                // procedural texture seed
     reducedMotion: null,     // null = follow the OS setting
     onReady: null,
     onFirstWipe: null
@@ -41,7 +42,7 @@
   var MASK_SCALE = 0.5;      // mask resolution relative to the canvas (it's soft anyway)
   var MAX_PIXELS = 2.4e6;    // cap on canvas size (≈ 2000×1200)
 
-  /* ---------- small helpers ---------- */
+  /* ---------- helpers (also used by ethereal.js) ---------- */
 
   function makeCanvas(w, h) {
     var c = document.createElement('canvas');
@@ -60,14 +61,17 @@
     });
   }
 
-  // object-fit: cover, with optional bleed so blurred edges don't go dark
-  function drawCover(ctx, img, w, h, bleed) {
+  // object-fit: cover around a focus point, with optional bleed so blurred edges don't go dark
+  function drawCover(ctx, src, w, h, bleed, focus) {
     bleed = bleed || 0;
-    var iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+    focus = focus || [0.5, 0.5];
+    var iw = src.naturalWidth || src.width, ih = src.naturalHeight || src.height;
     var bw = w + bleed * 2, bh = h + bleed * 2;
     var s = Math.max(bw / iw, bh / ih);
     var dw = iw * s, dh = ih * s;
-    ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+    var x = Math.min(-bleed, Math.max(w + bleed - dw, w / 2 - dw * focus[0]));
+    var y = Math.min(-bleed, Math.max(h + bleed - dh, h / 2 - dh * focus[1]));
+    ctx.drawImage(src, x, y, dw, dh);
   }
 
   var supportsFilter = (function () {
@@ -77,10 +81,11 @@
     return ctx.filter === 'blur(2px)';
   })();
 
-  function drawBlurred(ctx, img, w, h, radius) {
+  // draw `src` (same size as the target) blurred by `radius` px
+  function drawBlurred(ctx, src, w, h, radius) {
     if (supportsFilter) {
       ctx.filter = 'blur(' + radius + 'px)';
-      drawCover(ctx, img, w, h, radius * 2);
+      drawCover(ctx, src, w, h, radius * 2);
       ctx.filter = 'none';
       return;
     }
@@ -89,102 +94,13 @@
     var small = makeCanvas(w / f, h / f);
     var sctx = small.getContext('2d');
     sctx.imageSmoothingQuality = 'high';
-    drawCover(sctx, img, small.width, small.height, 1);
+    sctx.drawImage(src, 0, 0, small.width, small.height);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(small, 0, 0, w, h);
-  }
-
-  function mulberry32(a) {
-    return function () {
-      a |= 0; a = (a + 0x6D2B79F5) | 0;
-      var t = Math.imul(a ^ (a >>> 15), 1 | a);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
+    ctx.drawImage(small, -radius, -radius, w + radius * 2, h + radius * 2);
   }
 
   function easeInOut(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
-
-  /* ---------- procedural plastic (placeholder until real scans) ---------- */
-
-  function proceduralTexture(W, H, s, seed) {
-    var c = makeCanvas(W, H), g = c.getContext('2d'), rnd = mulberry32(seed);
-    var diag = Math.hypot(W, H);
-    g.lineCap = 'round';
-    g.lineJoin = 'round';
-
-    function wander(x, y, len, segs, turn) {
-      var a = rnd() * Math.PI * 2, pts = [[x, y]], step = len / segs;
-      for (var i = 0; i < segs; i++) {
-        a += (rnd() - 0.5) * turn;
-        x += Math.cos(a) * step;
-        y += Math.sin(a) * step;
-        pts.push([x, y]);
-      }
-      return pts;
-    }
-    function stroke(pts, style, width, dx, dy) {
-      g.beginPath();
-      g.moveTo(pts[0][0] + (dx || 0), pts[0][1] + (dy || 0));
-      for (var i = 1; i < pts.length; i++) g.lineTo(pts[i][0] + (dx || 0), pts[i][1] + (dy || 0));
-      g.strokeStyle = style;
-      g.lineWidth = width;
-      g.stroke();
-    }
-
-    // 1. broad, soft folds
-    for (var i = 0; i < 8; i++) {
-      var fold = wander(rnd() * W, rnd() * H, diag * (0.4 + rnd() * 0.5), 4, 0.5);
-      stroke(fold, 'rgba(255,255,255,0.035)', (30 + rnd() * 70) * s);
-    }
-
-    // 2. crinkles: a thin highlight with a soft shadow just beside it
-    // (creases in film are mostly straight with sharp kinks, so: few segments, small turns)
-    var n = Math.round(diag / (19 * s));
-    for (i = 0; i < n; i++) {
-      var pts = wander(rnd() * W, rnd() * H, (40 + Math.pow(rnd(), 2) * 420) * s, 2 + (rnd() * 3 | 0), 0.55);
-      stroke(pts, 'rgba(70,62,58,0.10)', 1.2 * s, 0.9 * s, 0.9 * s);
-      stroke(pts, 'rgba(255,255,255,' + (0.18 + rnd() * 0.25).toFixed(3) + ')', (0.5 + rnd()) * s);
-    }
-
-    // 3. condensation drops: mostly tiny, a few bigger beads
-    var m = Math.round((W * H) / (s * s) / 7000);
-    for (i = 0; i < m; i++) {
-      var x = rnd() * W, y = rnd() * H;
-      var r = (0.7 + Math.pow(rnd(), 5) * 10) * s;
-      var body = g.createRadialGradient(x, y, 0, x, y, r);
-      body.addColorStop(0, 'rgba(255,255,255,0)');
-      body.addColorStop(1, 'rgba(255,255,255,0.14)');
-      g.fillStyle = body;
-      g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
-      if (r > 2.2 * s) {
-        g.strokeStyle = 'rgba(40,38,36,0.16)';
-        g.lineWidth = 0.8 * s;
-        g.beginPath(); g.arc(x, y, r, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke();
-        g.fillStyle = 'rgba(255,255,255,0.75)';
-        g.beginPath(); g.arc(x - r * 0.35, y - r * 0.35, Math.max(0.6 * s, r * 0.18), 0, Math.PI * 2); g.fill();
-      }
-    }
-
-    // 4. the edge of the film: a slightly lighter band past a crisp, wavy line
-    var x0 = W * (0.88 + rnd() * 0.05);
-    g.beginPath();
-    g.moveTo(x0, -10);
-    for (var yy = 0; yy <= H + 40; yy += 40 * s) {
-      g.lineTo(x0 + Math.sin(yy / (180 * s) + rnd() * 0.3) * 6 * s + yy * 0.012, yy);
-    }
-    g.strokeStyle = 'rgba(255,255,255,0.5)';
-    g.lineWidth = 1.3 * s;
-    g.stroke();
-    g.lineTo(W + 10, H + 40);
-    g.lineTo(W + 10, -10);
-    g.closePath();
-    g.fillStyle = 'rgba(255,255,255,0.06)';
-    g.fill();
-
-    return c;
-  }
 
   /* ---------- the fog layer ---------- */
 
@@ -196,8 +112,12 @@
     var reduced = o.reducedMotion !== null ? o.reducedMotion
       : window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    var canvas = el.querySelector('canvas') || el.appendChild(document.createElement('canvas'));
+    var canvas = el.querySelector('[data-fog]');
+    if (!canvas) { canvas = document.createElement('canvas'); canvas.setAttribute('aria-hidden', 'true'); el.appendChild(canvas); }
+    var baseCanvas = el.querySelector('[data-fog-base]');
+    if (!baseCanvas) { baseCanvas = document.createElement('canvas'); baseCanvas.setAttribute('aria-hidden', 'true'); el.insertBefore(baseCanvas, canvas); }
     var ctx = canvas.getContext('2d');
+    var bctx = baseCanvas.getContext('2d');
 
     var photo = null, scan = null;
     var fog, tex, mask, mctx, brushImg;
@@ -206,7 +126,7 @@
     var hasMask = false, maskAlpha = 1, erodeAcc = 0;
     var lastMove = 0, lastTick = 0, raf = 0;
     var visible = true, ready = false, wiped = false, destroyed = false;
-    var last = null; // last pointer position, canvas px
+    var last = null; // last pointer position, mask px
     var down = false;
 
     /* build / rebuild everything that depends on size */
@@ -218,20 +138,25 @@
       dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       if (cssW * cssH * dpr * dpr > MAX_PIXELS) dpr = Math.sqrt(MAX_PIXELS / (cssW * cssH));
       W = Math.round(cssW * dpr); H = Math.round(cssH * dpr);
-      canvas.width = W; canvas.height = H;
+      canvas.width = baseCanvas.width = W;
+      canvas.height = baseCanvas.height = H;
 
-      // plastic texture
+      // the sharp photo, treated
+      bctx.clearRect(0, 0, W, H);
+      if (o.paint) o.paint(bctx, photo, W, H, { dpr: dpr, focus: o.focus });
+      else drawCover(bctx, photo, W, H, 0, o.focus);
+
+      // optional scanned texture
+      tex = null;
       if (scan) {
         tex = makeCanvas(W, H);
         drawCover(tex.getContext('2d'), scan, W, H, 0);
-      } else {
-        tex = proceduralTexture(W, H, dpr, o.seed);
       }
 
-      // fog = blurred photo + uneven milky film + texture
+      // fog = the same treated photo, blurred, under an uneven milky film
       fog = makeCanvas(W, H);
       var f = fog.getContext('2d');
-      drawBlurred(f, photo, W, H, o.blur * dpr);
+      drawBlurred(f, baseCanvas, W, H, o.blur * dpr);
       var milk = o.milk.join(',');
       f.fillStyle = 'rgba(' + milk + ',' + o.milkOpacity + ')';
       f.fillRect(0, 0, W, H);
@@ -241,9 +166,11 @@
       grad.addColorStop(1, 'rgba(' + milk + ',0.16)');
       f.fillStyle = grad;
       f.fillRect(0, 0, W, H);
-      f.globalCompositeOperation = scan ? o.textureBlend : 'source-over';
-      f.drawImage(tex, 0, 0);
-      f.globalCompositeOperation = 'source-over';
+      if (tex) {
+        f.globalCompositeOperation = o.textureBlend;
+        f.drawImage(tex, 0, 0);
+        f.globalCompositeOperation = 'source-over';
+      }
 
       // wipe mask + brush
       mask = makeCanvas(W * MASK_SCALE, H * MASK_SCALE);
@@ -274,9 +201,11 @@
         ctx.globalCompositeOperation = 'destination-out';
         ctx.globalAlpha = maskAlpha;
         ctx.drawImage(mask, 0, 0, W, H);
-        ctx.globalCompositeOperation = scan ? o.textureBlend : 'source-over';
-        ctx.globalAlpha = o.film;
-        ctx.drawImage(tex, 0, 0);
+        if (tex && o.film > 0) {
+          ctx.globalCompositeOperation = o.textureBlend;
+          ctx.globalAlpha = o.film;
+          ctx.drawImage(tex, 0, 0);
+        }
       }
       ctx.globalCompositeOperation = 'source-over';
       ctx.globalAlpha = 1;
@@ -393,6 +322,7 @@
       photo = imgs[0];
       scan = imgs[1] || null;
       build();
+      el.classList.add('fog-ready');
       lastSize = Math.round(cssW) + 'x' + Math.round(cssH);
       ready = true;
       if (ro) ro.observe(el);
@@ -427,5 +357,12 @@
     };
   }
 
-  window.Fog = { mount: mount };
+  window.Fog = {
+    mount: mount,
+    // shared with ethereal.js
+    makeCanvas: makeCanvas,
+    drawCover: drawCover,
+    drawBlurred: drawBlurred,
+    supportsFilter: supportsFilter
+  };
 })();
