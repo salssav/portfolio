@@ -29,10 +29,8 @@
 
 :root {
   --ink: #1c1c1c;
-  --ink-soft: #5b5955;
-  --paper: #e8e6e1;          /* muted, from the background photo — retune once the real one is in */
-  --mist: rgb(236 233 228);
-  --glow: rgb(240 238 234 / 0.75);
+  --ink-soft: #737170;      /* 4.8:1 on white */
+  --paper: #ffffff;
 
   --font-display: "Sneaky Times", "Times New Roman", Times, serif;
   --font-text: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
@@ -84,11 +82,18 @@ h1, h2, h3, p { margin: 0; font-weight: 400; }
   letter-spacing: 0.02em;
 }
 
-.nav ul { display: flex; gap: 1.5em; }
+/* the menu: a small list, top left, on every page */
+.site-header {
+  position: fixed;
+  top: var(--gutter);
+  left: var(--gutter);
+  z-index: 10;
+}
+.nav ul { display: flex; flex-direction: column; align-items: flex-start; }
 .nav a {
   font-size: var(--size-small);
   letter-spacing: 0.02em;
-  padding: 0.25em 0;          /* bigger tap target without changing the look */
+  line-height: 1.6;
   background-image: linear-gradient(currentColor, currentColor);
   background-size: 0% 1px;
   background-position: 0 100%;
@@ -115,15 +120,17 @@ h1, h2, h3, p { margin: 0; font-weight: 400; }
 
 /* ---------- simple inner pages (until they're designed) ---------- */
 
-.page {
-  min-height: 100vh;
-  min-height: 100svh;
-  padding: var(--gutter);
-  display: grid;
-  grid-template-rows: auto 1fr;
-  gap: 4rem;
+@media (max-width: 700px) {
+  .site-header { position: static; padding: var(--gutter) var(--gutter) 0; }
 }
-.page__header { display: flex; justify-content: space-between; align-items: baseline; }
+
+.page {
+  padding: var(--gutter);
+  padding-left: calc(var(--gutter) + 9rem); /* clear the menu */
+}
+@media (max-width: 700px) {
+  .page { padding: 2.5rem var(--gutter) var(--gutter); }
+}
 .page__title {
   font-family: var(--font-display);
   font-size: clamp(2.5rem, 8vw, 6rem);

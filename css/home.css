@@ -1,84 +1,78 @@
-/* ---------- home: the misty hero ---------- */
+/* ---------- home: one misted print on a white wall ---------- */
 
-.hero {
+.home {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: var(--gutter);
+}
+
+.print {
+  margin: 0;
+  /* as big as fits beside the menu, keeping the photo's 16:10 shape */
+  width: min(56vw, calc((100svh - 10rem) * 1.6));
+}
+
+.print__glass {
   position: relative;
-  height: 100vh;
-  height: 100svh;            /* stable on mobile: no rebuild when the URL bar moves */
+  aspect-ratio: 1600 / 1000;
   overflow: hidden;
   isolation: isolate;
-  background: var(--paper);
-  touch-action: none;        /* the home page is one screen, so a finger drag wipes instead of scrolling */
+  touch-action: none;        /* a finger drag on the print wipes; the rest of the page still scrolls */
   -webkit-user-select: none;
   user-select: none;
 }
 
-.hero__photo,
-.hero__fog {
+.print__photo,
+.print__fog {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
-.hero__photo { object-fit: cover; }
+.print__photo { object-fit: cover; }
 
 /* The fog "steams up" over the sharp photo once it's ready. */
-.hero__fog {
+.print__fog {
   opacity: 0;
   transition: opacity 2.4s cubic-bezier(0.2, 0.6, 0.2, 1);
 }
-.hero.is-fogged .hero__fog { opacity: 1; }
+.print__glass.is-fogged .print__fog { opacity: 1; }
 
-/* ---------- text over the fog ---------- */
-
-.hero__content {
-  position: relative;
-  z-index: 2;
-  height: 100%;
-  padding: var(--gutter);
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  pointer-events: none;      /* the wipe keeps working over the text… */
-  text-shadow: 0 0 1.25em var(--glow), 0 0 0.25em var(--glow); /* …which stays readable on any part of the photo */
-}
-.hero__content a { pointer-events: auto; }
-
-.hero__top {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  flex-wrap: wrap;           /* on phones the hint drops under the menu */
-  gap: 0.75rem 1.5rem;
-}
-
-.hero__hint {
+.print__hint {
+  margin-top: 0.75rem;
   color: var(--ink-soft);
   transition: opacity 1.2s ease;
 }
-.hero.is-wiped .hero__hint { opacity: 0; }
+.print.is-wiped .print__hint { opacity: 0; }
 .hint-touch { display: none; }
 @media (hover: none) {
   .hint-mouse { display: none; }
   .hint-touch { display: inline; }
 }
 
-.hero__bottom { grid-row: 3; }
-
-.hero__name {
-  font-family: var(--font-display);
-  font-size: clamp(3.5rem, 14vw, 11.5rem);
-  line-height: 0.85;
-  letter-spacing: -0.015em;
-  margin-left: -0.04em;      /* optical alignment with the line below */
+.home__line {
+  position: fixed;
+  left: var(--gutter);
+  bottom: var(--gutter);
+  max-width: 24ch;
 }
 
-.hero__line {
-  margin-top: 1.1rem;
-  max-width: 32ch;
-  font-size: var(--size-small);
-  letter-spacing: 0.02em;
+/* ---------- phones: menu, print, line, stacked ---------- */
+
+@media (max-width: 700px) {
+  .home {
+    min-height: 0;
+    display: block;
+    place-items: normal;     /* newer browsers apply it to block layout too */
+    padding-top: 2.5rem;
+  }
+  .print { width: 100%; }
+  .home__line { position: static; margin-top: 2.5rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero__hint { display: none; }
-  .hero.is-fogged .hero__fog { opacity: 0.82; } /* softly fogged, still, no wiping */
+  .print__hint { display: none; }
+  .print__glass.is-fogged .print__fog { opacity: 0.82; } /* softly fogged, still, no wiping */
 }
