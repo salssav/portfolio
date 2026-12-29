@@ -1,10 +1,10 @@
 /* ---------- fonts ---------- */
 
 /* Sneaky Times — display only (name, headings).
-   Drop the file into /fonts and fix the filename here if it differs. */
+   By Collletttivo, SIL Open Font License (see fonts/LICENSE-sneaky-times.txt). */
 @font-face {
   font-family: "Sneaky Times";
-  src: url("../fonts/SneakyTimes.woff2") format("woff2");
+  src: url("../fonts/sneaky-times.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
