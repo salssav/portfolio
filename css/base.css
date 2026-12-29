@@ -33,14 +33,10 @@
   --paper: #ffffff;
 
   --font-display: "Sneaky Times", "Times New Roman", Times, serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --font-text: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 
-  /* FONT TEST: Sneaky Times for all text.
-     To go back to the mono: --font-text: var(--font-mono); and the two sizes below to 0.75rem / 0.875rem. */
-  --font-text: var(--font-display);
-
-  --size-small: 0.9375rem;   /* 15px — menu, labels, captions (a serif needs a bit more size than the mono) */
-  --size-text: 1rem;         /* 16px — body */
+  --size-small: 0.75rem;     /* 12px — menu, labels, captions */
+  --size-text: 0.875rem;     /* 14px — body */
   --gutter: clamp(1rem, 2.5vw, 1.75rem);
 }
 
@@ -83,7 +79,7 @@ h1, h2, h3, p { margin: 0; font-weight: 400; }
 
 .label {
   font-size: var(--size-small);
-  letter-spacing: 0.01em;
+  letter-spacing: 0.02em;
 }
 
 /* the menu: a small list, top left, on every page */
@@ -96,7 +92,7 @@ h1, h2, h3, p { margin: 0; font-weight: 400; }
 .nav ul { display: flex; flex-direction: column; align-items: flex-start; }
 .nav a {
   font-size: var(--size-small);
-  letter-spacing: 0.01em;
+  letter-spacing: 0.02em;
   line-height: 1.6;
   background-image: linear-gradient(currentColor, currentColor);
   background-size: 0% 1px;
@@ -141,7 +137,7 @@ h1, h2, h3, p { margin: 0; font-weight: 400; }
    The links themselves are classic web-blue and underlined. */
 .links li {
   font-size: var(--size-small);
-  letter-spacing: 0.01em;
+  letter-spacing: 0.02em;
   line-height: 1.6;
 }
 .links a {
