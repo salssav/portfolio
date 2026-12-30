@@ -8,6 +8,17 @@
   <link rel="preload" href="fonts/sneaky-times.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/home.css">
+  <script>
+    // Home background slideshow: the photos/videos in assets/homeBack, shown in a random order.
+    // Adding a file to the folder isn't enough: add its name here too.
+    window.HOME_BACKGROUNDS = [
+      'assets/homeBack/image00002.jpeg',
+      'assets/homeBack/selfie2.JPG',
+      'assets/homeBack/IMG_6557.mov',
+      'assets/homeBack/image00004.jpeg',
+      'assets/homeBack/selfieboard.JPG'
+    ];
+  </script>
 </head>
 <body class="home-page">
   <a class="skip" href="#main">Skip to content</a>
@@ -29,15 +40,33 @@
     <h1 class="visually-hidden">Valentina, UX/UI designer &amp; creative developer</h1>
 
     <div class="hero">
-      <img class="hero__photo"
-           src="assets/homeBack/image00002.jpeg"
-           alt="Valentina, seen through misted plastic."
-           fetchpriority="high">
+      <!-- the first background is picked at random from the list above -->
+      <img class="hero__photo" alt="Valentina, seen through misted plastic." fetchpriority="high">
+      <script>
+        (function () {
+          var list = window.HOME_BACKGROUNDS, img = document.currentScript.previousElementSibling;
+          var pick = list[Math.floor(Math.random() * list.length)];
+          if (/\.(mp4|mov|m4v|webm)$/i.test(pick)) {
+            var v = document.createElement('video');
+            v.className = img.className;
+            v.setAttribute('aria-label', img.alt);
+            v.muted = v.autoplay = v.loop = true;
+            v.setAttribute('playsinline', '');
+            v.src = pick;
+            img.parentNode.replaceChild(v, img);
+          } else {
+            img.src = pick;
+          }
+        })();
+      </script>
+      <noscript><img class="hero__photo" src="assets/homeBack/image00002.jpeg" alt="Valentina, seen through misted plastic."></noscript>
       <canvas class="hero__base" data-fog-base aria-hidden="true"></canvas>
       <canvas class="hero__film" aria-hidden="true"></canvas>
       <div class="hero__sheen" aria-hidden="true"></div>
       <canvas class="hero__fog" data-fog aria-hidden="true"></canvas>
     </div>
+
+    <p class="home__line">web dev and creative coder from CDMX based in Lisbon</p>
   </main>
 
   <script src="js/fog.js"></script>

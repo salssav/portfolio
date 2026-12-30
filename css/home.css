@@ -58,8 +58,22 @@
 
 /* the menu floats over the fog; a soft white halo keeps it readable once it's wiped */
 .home-page .site-header,
-.home-page .site-clock {
+.home-page .site-clock,
+.home__line {
   text-shadow: 0 0 1em #fff, 0 0 0.3em #fff;
+}
+
+/* the small line at the bottom */
+.home__line {
+  position: fixed;
+  z-index: 10;
+  left: var(--gutter);
+  bottom: var(--gutter);
+  margin: 0;
+  font-size: var(--size-small);
+  letter-spacing: 0.02em;
+  line-height: 1.6;
+  pointer-events: none;      /* the wipe carries on over it */
 }
 
 /* on the home page the menu floats over the fog on phones too */

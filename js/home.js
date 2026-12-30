@@ -3,15 +3,8 @@
   var hero = document.querySelector('.hero');
   if (!hero || !window.Fog) return;
 
-  // Background slideshow: the photos/videos in assets/homeBack, in this order.
-  // Adding a file to the folder isn't enough: add its name to this list too.
-  var BACKGROUNDS = [
-    'assets/homeBack/image00002.jpeg',
-    'assets/homeBack/selfie2.JPG',
-    'assets/homeBack/IMG_6557.mov',
-    'assets/homeBack/image00004.jpeg',
-    'assets/homeBack/selfieboard.JPG'
-  ];
+  // Background slideshow: the list is in index.html (window.HOME_BACKGROUNDS).
+  var BACKGROUNDS = window.HOME_BACKGROUNDS || [];
   var SWITCH_EVERY = 30000;   // ms each one stays (30 s)
 
   // The plastic film over the photo: creases + a glossy sheen
@@ -67,9 +60,20 @@
     var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (BACKGROUNDS.length < 2 || reduced) return; // reduced motion: keep the first one
 
-    // start from whichever one is in index.html
+    // random order: shuffle the whole list, play it through, reshuffle.
+    // The one showing now is never next, so nothing repeats back to back.
     var current = hero.querySelector('.hero__photo').getAttribute('src');
-    var i = Math.max(0, BACKGROUNDS.indexOf(current));
+    var deck = [];
+    function shuffled() {
+      var a = BACKGROUNDS.slice();
+      for (var k = a.length - 1; k > 0; k--) { var j = Math.floor(Math.random() * (k + 1)); var tmp = a[k]; a[k] = a[j]; a[j] = tmp; }
+      return a;
+    }
+    function draw() {
+      if (!deck.length) deck = shuffled();
+      if (deck[0] === current) deck.push(deck.shift()); // don't repeat the one on screen
+      return deck[0];
+    }
 
     function next() {
       // wait while the tab is hidden: nobody's looking
@@ -80,13 +84,13 @@
         });
         return;
       }
-      i = (i + 1) % BACKGROUNDS.length;
-      fog.setMedia(BACKGROUNDS[i]).then(schedule);
+      current = deck.shift();
+      fog.setMedia(current).then(schedule);
     }
     function schedule() {
       setTimeout(next, SWITCH_EVERY);
       // warm up the next photo in the background so it's ready on time (videos load when needed)
-      var upcoming = BACKGROUNDS[(i + 1) % BACKGROUNDS.length];
+      var upcoming = draw();
       if (!/\.(mp4|mov|m4v|webm)$/i.test(upcoming)) { var warm = new Image(); warm.src = upcoming; }
     }
     schedule();
