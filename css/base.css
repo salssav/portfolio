@@ -185,17 +185,20 @@ p.links {
 }
 .contact p { margin: 0; }
 
-/* Instagram, bottom right (every page except Home): grey like the menu, black on hover */
+/* Instagram, bottom right (every page except Home): regular text colour, underline on hover */
 .site-ig {
   position: fixed;
   right: var(--gutter);
   bottom: var(--gutter);
   z-index: 10;
-  color: rgb(28 28 28 / 0.42);
   font-size: var(--size-small);
   letter-spacing: 0.02em;
   line-height: 1.6;
-  transition: color 0.35s ease;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transition: background-size 0.35s ease;
 }
 .site-ig:hover,
-.site-ig:focus-visible { color: var(--ink); }
+.site-ig:focus-visible { background-size: 100% 1px; }
