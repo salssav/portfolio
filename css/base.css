@@ -106,7 +106,9 @@ h1, h2, h3, p { margin: 0; font-weight: 400; }
 }
 
 .nav ul { display: flex; flex-direction: column; align-items: flex-start; }
+/* other pages: a see-through grey; the page you're on: solid black */
 .nav a {
+  color: rgb(28 28 28 / 0.42);
   font-size: var(--size-small);
   letter-spacing: 0.02em;
   line-height: 1.6;
@@ -114,10 +116,11 @@ h1, h2, h3, p { margin: 0; font-weight: 400; }
   background-size: 0% 1px;
   background-position: 0 100%;
   background-repeat: no-repeat;
-  transition: background-size 0.35s ease;
+  transition: color 0.35s ease, background-size 0.35s ease;
 }
 .nav a:hover,
-.nav a[aria-current="page"] { background-size: 100% 1px; }
+.nav a:focus-visible { color: var(--ink); background-size: 100% 1px; }
+.nav a[aria-current="page"] { color: var(--ink); }
 
 .visually-hidden {
   position: absolute !important;
