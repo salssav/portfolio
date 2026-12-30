@@ -9,3 +9,6 @@ desktop.ini
 # Full-size originals (with location data): the site uses the web versions in assets/homeBack,
 # made by `node tools/web-images.mjs`
 originals/
+
+# my own notes (were README.md): kept here, not on GitHub
+NOTES.md
