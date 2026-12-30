@@ -4,7 +4,8 @@
    By Collletttivo, SIL Open Font License (see fonts/LICENSE-sneaky-times.txt). */
 @font-face {
   font-family: "Sneaky Times";
-  src: url("../fonts/sneaky-times.woff2") format("woff2");
+  src: url("../fonts/sneaky-times.woff2") format("woff2"),
+       url("../fonts/sneaky-times.woff") format("woff"); /* backup, if a browser turns down the woff2 */
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -180,7 +181,9 @@ p.links {
   font-size: var(--size-small);
   letter-spacing: 0.02em;
   line-height: 1.6;
+  pointer-events: none;      /* it covers the screen: let taps through to the menu… */
 }
+.contact > * { pointer-events: auto; } /* …but keep the text and email tappable */
 .contact p { margin: 0; }
 /* the email in Sneaky Times, a touch bigger (a serif reads small at the mono's size) */
 .contact a { font-family: var(--font-display); font-size: 0.875rem; }

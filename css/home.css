@@ -2,6 +2,7 @@
 
 .hero {
   position: relative;
+  background: rgb(246 246 244); /* plain fog (the milk colour in home.js) while the photo loads */
   height: 100vh;
   height: 100svh;            /* stable on mobile: no rebuild when the URL bar moves */
   overflow: hidden;
@@ -25,9 +26,15 @@
 
 /* once JS is ready, the treated photo on canvas replaces the plain one
    (the <img> stays in the page for its alt text) */
-.hero__base { visibility: hidden; }
-.hero.fog-ready .hero__base { visibility: visible; }
-.hero.fog-ready .hero__photo { opacity: 0; }
+.hero__photo { opacity: 0; }                   /* never seen bare: the fog comes first */
+.hero.fog-failed .hero__photo { opacity: 1; }  /* …unless the fog can't start: then just the photo */
+/* the photo and the plastic only appear under the fog once it has fully misted over */
+.hero__base,
+.hero__film,
+.hero__sheen { visibility: hidden; }
+.hero.is-fogged .hero__base,
+.hero.is-fogged .hero__film,
+.hero.is-fogged .hero__sheen { visibility: visible; transition: visibility 0s 0.9s; }
 
 /* the plastic film (js/plastic.js): only visible where the fog is wiped */
 .hero__film,
@@ -49,10 +56,10 @@
   will-change: transform;
 }
 
-/* The fog "steams up" over the sharp photo once it's ready. */
+/* The page opens on plain fog; the misted photo surfaces in it once it's loaded. */
 .hero__fog {
   opacity: 0;
-  transition: opacity 2.4s cubic-bezier(0.2, 0.6, 0.2, 1);
+  transition: opacity 0.9s ease;
 }
 .hero.is-fogged .hero__fog { opacity: 1; }
 

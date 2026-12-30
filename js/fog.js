@@ -39,6 +39,8 @@
     brushShape: 'fingers',   // 'fingers' = streaks like a hand wiping a cold window, 'round' = a soft circle
     fingers: 4,              // how many fingers (mouse); a touch screen wipes with the one real finger
     palm: 0.14,              // how much the palm thins the fog between the fingers (0–1)
+    touchSize: 1.4,          // touch screens: the finger's size, compared with one mouse finger
+    touchStrength: 0.39,     // touch screens: how much fog each touch clears (0–1)
     returnDelay: 900,        // ms of stillness before the fog starts coming back
     returnTime: 4200,        // ms for it to fully come back
     fadeTime: 2800,          // ms for one photo/video to melt into the next (setMedia)
@@ -475,7 +477,7 @@
     function stampHand(x, y, single) {
       var angle = Math.atan2(dirY, dirX);
       var px = -dirY, py = dirX; // across the stroke
-      if (single) { stampFinger(x, y, angle, 1.4, FINGER_ALPHA * 1.3); return; }
+      if (single) { stampFinger(x, y, angle, o.touchSize, o.touchStrength); return; }
       var n = Math.max(1, o.fingers | 0), gap = fingerR * 2.25;
       for (var i = 0; i < n; i++) {
         var c = i - (n - 1) / 2;
