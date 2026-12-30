@@ -5,7 +5,7 @@
 
   // Background slideshow: the list is in index.html (window.HOME_BACKGROUNDS).
   var BACKGROUNDS = window.HOME_BACKGROUNDS || [];
-  var SWITCH_EVERY = 15000;   // ms each one stays (12 s)
+  var SWITCH_EVERY = 15000;   // ms each one stays (15 s)
 
   // The plastic film over the photo: creases + a glossy sheen
   if (window.Plastic) Plastic.mount(hero, {
@@ -17,26 +17,12 @@
     seed: 1                   // change for a different pattern of folds
   });
 
-  // Desktop finger strokes to try: add ?brush=a, ?brush=b or ?brush=c to the address.
-  // (Without it, the settings below are used.)
-  var BRUSHES = {
-    a: { handStrokes: true,  handSize: 1.05, handSpread: 2.6, fingerEdge: 0.28, fingerStrength: 0.6 },  // short strokes, crisp
-    b: { handStrokes: false, handSize: 1.1,  handSpread: 2.3, fingerEdge: 0.28, fingerStrength: 0.6 },  // one long smear, crisp
-    c: { handStrokes: true,  handSize: 1.3,  handSpread: 2.0, fingerEdge: 0.5,  fingerStrength: 0.5 }   // short strokes, soft and close
-  };
-  var brushTry = BRUSHES[(location.search.match(/[?&]brush=(\w)/) || [])[1]];
-
-  function withBrush(options) {
-    if (brushTry) for (var k in brushTry) options[k] = brushTry[k];
-    return options;
-  }
-
-  var fog = Fog.mount(hero, withBrush({
+  var fog = Fog.mount(hero, {
     media: hero.querySelector('.hero__photo'), // the photo or video in index.html
     focus: [0.5, 0.5],        // which point stays in frame when cropped (0–1 across, 0–1 down)
     milk: [246, 246, 244],    // a white film, to match the white site
-    milkOpacity: 0.44,        // how thick the fog is (0–1)
-    milkOpacityMobile: 0.70,  // thicker on phones, so the photo stays hidden until wiped
+    milkOpacity: 0.70,        // how thick the fog is (0–1), on desktop
+    milkOpacityMobile: 0.70,  // …and on phones
     framing: {                // on phones only, per background
       'selfie2.jpg': { lower: 0.1 } // move it down 20% of the screen, so the face isn't under the menu
     },
@@ -54,7 +40,7 @@
     brush: 56,                // size in px: with fingers, half the hand's width; round: the circle's radius
     fingers: 4,               // how many fingers (on phones it's the one real finger)
     palm: 0,                  // how much the palm thins the fog between fingers (0–1): 0 keeps the fingers apart
-    fingerStrength: 0.6,      // desktop hand: how clear each finger track is (0–1)
+    fingerStrength: 0.8,      // desktop hand: how clear each finger track is (0–1)
     handSize: 1.05,           // desktop hand: how wide each finger is
     handSpread: 2.6,          // desktop hand: how far apart the fingers are (lower = closer)
     fingerEdge: 0.28,         // edge of a track: 0.2 = crisp like a real wipe, 0.6 = soft
@@ -85,7 +71,7 @@
       requestAnimationFrame(function () { hero.classList.add('is-fogged'); });
       startSlideshow();
     }
-  }));
+  });
 
   function startSlideshow() {
     var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

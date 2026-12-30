@@ -71,13 +71,20 @@
     var focus = (info && info.focus) || [0.5, 0.5];
 
     // 1. faded colour
-    if (Fog.supportsFilter) {
-      ctx.filter = 'saturate(' + o.saturate + ') contrast(' + o.contrast + ') brightness(' + o.brightness + ')';
-    }
+    // Done with blending rather than canvas filters, so every browser (Safari has no
+    // canvas filters) gets exactly the same colours.
     Fog.drawCover(ctx, img, w, h, 0, focus);
-    ctx.filter = 'none';
-    if (!Fog.supportsFilter) {
-      // Safari has no canvas filters: the same fading, done with blending
+    {
+      if (o.brightness > 1) {            // brighter: add a share of the image to itself
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = Math.min(1, o.brightness - 1);
+        ctx.drawImage(ctx.canvas, 0, 0);
+      } else if (o.brightness < 1) {     // darker: a veil of black
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 1 - o.brightness;
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, w, h);
+      }
       if (o.saturate < 1) {              // 'saturation' with grey takes the colour out; the alpha says how much
         ctx.globalCompositeOperation = 'saturation';
         ctx.globalAlpha = 1 - o.saturate;
