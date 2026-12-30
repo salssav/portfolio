@@ -5,3 +5,7 @@ references/moodboard/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Full-size originals (with location data): the site uses the web versions in assets/homeBack,
+# made by `node tools/web-images.mjs`
+originals/

@@ -8,16 +8,8 @@
   <link rel="preload" href="fonts/sneaky-times.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/home.css">
-  <script>
-    // Home background slideshow: the photos/videos in assets/homeBack, shown in a random order.
-    // Adding a file to the folder isn't enough: add its name here too.
-    window.HOME_BACKGROUNDS = [
-      'assets/homeBack/image00002.jpeg',
-      'assets/homeBack/selfie2.JPG',
-      'assets/homeBack/IMG_6557.mov',
-      'assets/homeBack/selfieboard.JPG'
-    ];
-  </script>
+  <!-- the slideshow list: made by `node tools/web-images.mjs` from originals/homeBack -->
+  <script src="js/backgrounds.js"></script>
 </head>
 <body class="home-page">
   <a class="skip" href="#main">Skip to content</a>
@@ -63,7 +55,6 @@
           }
         })();
       </script>
-      <noscript><img class="hero__photo" src="assets/homeBack/image00002.jpeg" alt="Valentina, seen through misted plastic."></noscript>
       <canvas class="hero__base" data-fog-base aria-hidden="true"></canvas>
       <canvas class="hero__film" aria-hidden="true"></canvas>
       <div class="hero__sheen" aria-hidden="true"></div>

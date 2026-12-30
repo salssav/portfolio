@@ -63,11 +63,11 @@
   text-shadow: 0 0 1em #fff, 0 0 0.3em #fff;
 }
 
-/* the small line: running up the right edge, in Sneaky Times */
+/* the small line: running up the left edge, in Sneaky Times */
 .home__line {
   position: fixed;
   z-index: 10;
-  right: 0.5rem;             /* close to the very edge */
+  left: 0.5rem;              /* close to the very edge */
   bottom: var(--gutter);
   margin: 0;
   writing-mode: vertical-rl;
