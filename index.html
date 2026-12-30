@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Valentina — UX/UI designer &amp; creative developer</title>
   <meta name="description" content="Valentina is a UX/UI designer and creative developer who designs and codes websites with custom interactions.">
-  <link rel="preload" href="fonts/ibm-plex-mono-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/sneaky-times.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/home.css">
 </head>
@@ -23,14 +23,14 @@
     </nav>
   </header>
 
+  <p class="site-clock" aria-hidden="true"><span data-clock="date"></span><span data-clock="time"></span></p>
+
   <main id="main" class="home">
     <h1 class="visually-hidden">Valentina, UX/UI designer &amp; creative developer</h1>
 
     <div class="hero">
-      <!-- Background: a photo (.jpg .png .webp) or a video (.mp4 .mov .webm).
-           Just change src; the right player is picked automatically. -->
       <img class="hero__photo"
-           src="assets/image00001.jpeg"
+           src="assets/image00002.jpeg"
            alt="Valentina, seen through misted plastic."
            fetchpriority="high">
       <canvas class="hero__base" data-fog-base aria-hidden="true"></canvas>
@@ -44,5 +44,6 @@
   <script src="js/ethereal.js"></script>
   <script src="js/plastic.js"></script>
   <script src="js/home.js"></script>
+  <script src="js/clock.js"></script>
 </body>
 </html>

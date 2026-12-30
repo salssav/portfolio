@@ -89,6 +89,22 @@ h1, h2, h3, p { margin: 0; font-weight: 400; }
   left: var(--gutter);
   z-index: 10;
 }
+/* live clock, top right on every page (js/clock.js) */
+.site-clock {
+  position: fixed;
+  top: var(--gutter);
+  right: var(--gutter);
+  z-index: 10;
+  display: flex;
+  gap: 1.5em;
+  margin: 0;
+  font-size: var(--size-small);
+  letter-spacing: 0.02em;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums; /* digits keep the same width, so the clock doesn't jiggle */
+  pointer-events: none;
+}
+
 .nav ul { display: flex; flex-direction: column; align-items: flex-start; }
 .nav a {
   font-size: var(--size-small);

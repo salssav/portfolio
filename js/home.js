@@ -3,14 +3,14 @@
   var hero = document.querySelector('.hero');
   if (!hero || !window.Fog) return;
 
-  // The plastic film over the photo: creases + a glossy sheen (js/plastic.js).
+  // The plastic film over the photo: creases + a glossy sheen
   if (window.Plastic) Plastic.mount(hero, {
-    creases: 0.55,            // 0 = no folds, 1 = strong folds
+    creases: 0.8,            // 0 = no folds, 1 = strong folds
     count: 22,                // how many creases
-    softness: 2,              // higher = softer, more out of focus
-    sheen: 0.5,               // glossy highlight, 0–1
+    softness: 8,              // higher = softer, more out of focus
+    sheen: 1,               // glossy highlight, 0–1
     follow: 28,               // how far the sheen drifts with the cursor (px)
-    seed: 5                   // change for a different pattern of folds
+    seed: 1                   // change for a different pattern of folds
   });
 
   Fog.mount(hero, {
@@ -22,8 +22,13 @@
     returnDelay: 350,         // ms of stillness before it starts
     returnTime: 1600,         // ms to fully return
 
-    // The "mystical" look. Every dial is explained in js/ethereal.js;
-    // anything left out uses the default there. Set a dial to 0 to switch it off.
+    // the wipe: 'fingers' = a hand smearing a cold window, 'round' = a soft circle
+    brushShape: 'fingers',
+    brush: 50,                // size in px: with fingers, half the hand's width; round: the circle's radius
+    fingers: 5,               // how many fingers (on phones it's the one real finger)
+    palm: 0.14,               // how much the palm thins the fog between fingers (0–1)
+
+    // mystical look
     paint: window.Ethereal && Ethereal.painter({
       saturate: 0.55,
       contrast: 0.82,
@@ -33,7 +38,7 @@
       tintAmount: 0.6,
       bloom: 0.3,
       glowAt: [0.8, 0.42],    // a soft light falling here
-      glow: 0.15,
+      glow: 0.20,
       vignette: 0.55,
       grain: 0.08
     }),

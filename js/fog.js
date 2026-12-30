@@ -32,7 +32,10 @@
     blur: 22,                // fog blur, css px
     milk: [236, 233, 228],   // colour of the film
     milkOpacity: 0.44,
-    brush: 95,               // brush radius, css px (scaled down on small screens)
+    brush: 95,               // brush radius, css px (scaled down on small screens); with fingers: half the hand's width
+    brushShape: 'fingers',   // 'fingers' = streaks like a hand wiping a cold window, 'round' = a soft circle
+    fingers: 4,              // how many fingers (mouse); a touch screen wipes with the one real finger
+    palm: 0.14,              // how much the palm thins the fog between the fingers (0–1)
     returnDelay: 900,        // ms of stillness before the fog starts coming back
     returnTime: 4200,        // ms for it to fully come back
     hover: true,             // mouse wipes on hover; touch/pen always wipe on drag
@@ -41,6 +44,8 @@
     onFirstWipe: null
   };
 
+  var FINGER_ALPHA = 0.3;    // per stamp: low enough that the water streaks inside each finger show
+  var FINGER_STEP = 0.35;    // stamp spacing along a stroke, in finger radii
   var MASK_SCALE = 0.5;      // mask resolution relative to the canvas (it's soft anyway)
   var MAX_PIXELS = 2.4e6;    // cap on canvas size (≈ 2000×1200)
   var VIDEO_PIXELS = 1.2e6;  // video repaints every frame, so it gets a smaller cap
@@ -174,7 +179,8 @@
     var lastFrame = -1;
 
     var photo = null, scan = null;
-    var fog, fctx, tex, mask, mctx, brushImg;
+    var fog, fctx, tex, mask, mctx, brushImg, fingerImg, fingerR = 0;
+    var dirX = 1, dirY = 0, travel = 0; // smoothed direction of the hand, and distance moved
     var W = 0, H = 0, FW = 0, FH = 0, dpr = 1, cssW = 0, cssH = 0, brushR = 0;
 
     var hasMask = false, maskAlpha = 1, erodeAcc = 0;
@@ -182,6 +188,7 @@
     var visible = true, ready = false, wiped = false, destroyed = false;
     var last = null; // last pointer position, mask px
     var down = false;
+    var pointerType = 'mouse';
 
     /* build / rebuild everything that depends on size */
     function build() {
@@ -216,7 +223,10 @@
       hasMask = false; maskAlpha = 1;
 
       var minDim = Math.min(cssW, cssH);
-      brushR = Math.max(42, o.brush * Math.min(1, minDim / 820)) * dpr * MS;
+      var fingersMode = o.brushShape === 'fingers';
+      brushR = Math.max(fingersMode ? 30 : 42, o.brush * Math.min(1, minDim / 820)) * dpr * MS;
+      fingerR = Math.max(3, brushR * 0.3);
+      fingerImg = fingersMode ? makeFingerBrush(fingerR) : null;
       brushImg = makeCanvas(brushR * 2, brushR * 2);
       var b = brushImg.getContext('2d');
       var bg = b.createRadialGradient(brushR, brushR, 0, brushR, brushR, brushR);
@@ -325,8 +335,63 @@
 
     /* ---------- wiping ---------- */
 
+    // A finger pad: a soft oval, slightly longer along the stroke, with fine
+    // water streaks running along it (they vary across the finger's width only,
+    // so when it's dragged they smear into lines, as on a real window).
+    function makeFingerBrush(r) {
+      var size = Math.ceil(r * 2), c = makeCanvas(size, size), g = c.getContext('2d');
+      var img = g.createImageData(size, size), d = img.data;
+      var p1 = Math.random() * 6, p2 = Math.random() * 6, p3 = Math.random() * 6;
+      var rx = r * 1.15, ry = r;
+      for (var y = 0; y < size; y++) {
+        var v = y - r;
+        var n = 0.5 + 0.5 * (Math.sin(v * 0.9 + p1) * 0.5 + Math.sin(v * 2.3 + p2) * 0.3 + Math.sin(v * 0.37 + p3) * 0.2);
+        var streak = 0.4 + 0.6 * Math.pow(n, 0.7);
+        for (var x = 0; x < size; x++) {
+          var u = x - r;
+          var dist = Math.sqrt((u / rx) * (u / rx) + (v / ry) * (v / ry));
+          var fall = Math.min(1, Math.max(0, (1 - dist) / 0.55));
+          fall = fall * fall * (3 - 2 * fall); // smoothstep
+          d[(y * size + x) * 4 + 3] = Math.round(255 * fall * streak);
+        }
+      }
+      g.putImageData(img, 0, 0);
+      return c;
+    }
+
     function stamp(x, y) {
       mctx.drawImage(brushImg, x - brushR, y - brushR);
+    }
+
+    function stampFinger(x, y, angle, scale, alpha) {
+      mctx.save();
+      mctx.globalAlpha = alpha;
+      mctx.translate(x, y);
+      mctx.rotate(angle);
+      mctx.scale(scale, scale);
+      mctx.drawImage(fingerImg, -fingerR, -fingerR);
+      mctx.restore();
+    }
+
+    // the hand at one point of the stroke: fingers side by side across the
+    // direction of travel, middle ones reaching a little further, plus the palm
+    function stampHand(x, y, single) {
+      var angle = Math.atan2(dirY, dirX);
+      var px = -dirY, py = dirX; // across the stroke
+      if (single) { stampFinger(x, y, angle, 1.4, FINGER_ALPHA * 1.3); return; }
+      var n = Math.max(1, o.fingers | 0), gap = fingerR * 2.25;
+      for (var i = 0; i < n; i++) {
+        var c = i - (n - 1) / 2;
+        var edge = n > 1 ? Math.abs(c) / ((n - 1) / 2) : 0;   // 0 middle → 1 outer finger
+        var across = c * gap + Math.sin(travel * 0.02 + i * 1.9) * gap * 0.08; // fingers wobble, never quite parallel
+        var along = -edge * edge * gap * 0.6;                    // middle fingers lead
+        stampFinger(x + px * across + dirX * along, y + py * across + dirY * along, angle, 1 - edge * 0.18, FINGER_ALPHA);
+      }
+      if (o.palm > 0) {
+        // spread over the stamps that land on one spot, so it's the same however fast you move
+        mctx.globalAlpha = Math.min(1, o.palm * FINGER_STEP * fingerR / (2 * brushR));
+        stamp(x - dirX * gap * 1.4, y - dirY * gap * 1.4);
+      }
     }
 
     function wipeTo(cx, cy) {
@@ -336,16 +401,33 @@
 
       if (maskAlpha < 1) { fadeMask(maskAlpha); maskAlpha = 1; } // fog was coming back: keep what's there
 
-      mctx.globalAlpha = 0.5;
-      if (last) {
-        var dx = x - last[0], dy = y - last[1];
-        var dist = Math.hypot(dx, dy), step = brushR * 0.28;
-        var steps = Math.max(1, Math.ceil(dist / step));
-        for (var i = 1; i <= steps; i++) stamp(last[0] + dx * i / steps, last[1] + dy * i / steps);
+      if (fingerImg) {
+        // fingers: only once there's a direction to drag them in
+        if (last) {
+          var fx = x - last[0], fy = y - last[1], fd = Math.hypot(fx, fy);
+          if (fd < 0.5) return;
+          // smooth the direction so the hand turns gently instead of jittering
+          dirX += (fx / fd - dirX) * 0.35; dirY += (fy / fd - dirY) * 0.35;
+          var dl = Math.hypot(dirX, dirY) || 1; dirX /= dl; dirY /= dl;
+          var fsteps = Math.max(1, Math.ceil(fd / (fingerR * FINGER_STEP)));
+          for (var j = 1; j <= fsteps; j++) {
+            travel += fd / fsteps;
+            stampHand(last[0] + fx * j / fsteps, last[1] + fy * j / fsteps, pointerType !== 'mouse');
+          }
+          mctx.globalAlpha = 1;
+        }
       } else {
-        stamp(x, y);
+        mctx.globalAlpha = 0.5;
+        if (last) {
+          var dx = x - last[0], dy = y - last[1];
+          var dist = Math.hypot(dx, dy), step = brushR * 0.28;
+          var steps = Math.max(1, Math.ceil(dist / step));
+          for (var i = 1; i <= steps; i++) stamp(last[0] + dx * i / steps, last[1] + dy * i / steps);
+        } else {
+          stamp(x, y);
+        }
+        mctx.globalAlpha = 1;
       }
-      mctx.globalAlpha = 1;
       last = [x, y];
 
       hasMask = true;
@@ -356,7 +438,8 @@
 
     function onMove(e) {
       if (!ready) return;
-      var wipes = e.pointerType === 'mouse' ? (o.hover || down) : down;
+      pointerType = e.pointerType || 'mouse';
+      var wipes = pointerType === 'mouse' ? (o.hover || down) : down;
       if (!wipes) return;
       var list = e.getCoalescedEvents ? e.getCoalescedEvents() : null;
       if (list && list.length) for (var i = 0; i < list.length; i++) wipeTo(list[i].clientX, list[i].clientY);

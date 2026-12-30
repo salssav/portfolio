@@ -57,7 +57,8 @@
 .hero.is-fogged .hero__fog { opacity: 1; }
 
 /* the menu floats over the fog; a soft white halo keeps it readable once it's wiped */
-.home-page .site-header {
+.home-page .site-header,
+.home-page .site-clock {
   text-shadow: 0 0 1em #fff, 0 0 0.3em #fff;
 }
 
