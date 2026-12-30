@@ -21,6 +21,10 @@
     media: hero.querySelector('.hero__photo'), // the photo or video in index.html
     focus: [0.5, 0.5],        // which point stays in frame when cropped (0–1 across, 0–1 down)
     milk: [246, 246, 244],    // a white film, to match the white site
+    milkOpacity: 0.44,        // how thick the fog is (0–1)
+    milkOpacityMobile: 0.78,  // thicker on phones, so the photo stays hidden until wiped
+    rotateToFit: 'left',      // on a portrait phone, landscape photos/videos turn a quarter to fill the screen:
+                              // 'left' (counter-clockwise), 'right' (clockwise) or false (no turning)
 
     fadeTime: 2800,           // ms for one background to melt into the next
 

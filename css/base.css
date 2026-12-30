@@ -168,8 +168,8 @@ p.links {
 
 /* contact: one short line and the email, in the middle of the page */
 .contact {
-  min-height: 100vh;
-  min-height: 100svh;
+  position: fixed;           /* centred on the screen itself: on phones the menu sits above, not beside */
+  inset: 0;
   display: flex;
   flex-direction: column;
   align-items: center;

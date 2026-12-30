@@ -31,7 +31,10 @@
     film: 0.3,               // how much of that texture stays after wiping (0–1)
     blur: 22,                // fog blur, css px
     milk: [236, 233, 228],   // colour of the film
-    milkOpacity: 0.44,
+    milkOpacity: 0.44,       // how thick the fog is (0–1)
+    milkOpacityMobile: null, // thicker fog on phones (portrait, under 700px wide); null = same as milkOpacity
+    rotateToFit: false,      // turn a landscape photo/video a quarter on a portrait screen (and back), so it fills it:
+                             // 'left' (counter-clockwise, also true) or 'right' (clockwise)
     brush: 95,               // brush radius, css px (scaled down on small screens); with fingers: half the hand's width
     brushShape: 'fingers',   // 'fingers' = streaks like a hand wiping a cold window, 'round' = a soft circle
     fingers: 4,              // how many fingers (mouse); a touch screen wipes with the one real finger
@@ -242,19 +245,45 @@
     }
 
     // the sharp (treated) photo or video frame, and the fog made from it
+    // Landscape media on a portrait screen (or the reverse): with rotateToFit,
+    // turn it a quarter so it fills the screen instead of showing a thin slice.
+    var rotCanvas = null;
+    function sourceFor(media) {
+      if (!o.rotateToFit) return media;
+      var size = sizeOf(media), iw = size[0], ih = size[1];
+      if (!iw || !ih || iw === ih || (iw > ih) === (W > H)) return media;
+      // only as big as the screen needs, so a video can do this every frame
+      var s = Math.min(1, Math.max(W / ih, H / iw));
+      var rw = Math.round(ih * s), rh = Math.round(iw * s);
+      if (!rotCanvas) rotCanvas = makeCanvas(rw, rh);
+      if (rotCanvas.width !== rw || rotCanvas.height !== rh) { rotCanvas.width = rw; rotCanvas.height = rh; }
+      var r = rotCanvas.getContext('2d');
+      r.setTransform(1, 0, 0, 1, 0, 0);
+      if (o.rotateToFit === 'right') { r.translate(rw, 0); r.rotate(Math.PI / 2); }   // clockwise
+      else { r.translate(0, rh); r.rotate(-Math.PI / 2); }                           // counter-clockwise
+      r.drawImage(media, 0, 0, rh, rw);
+      return rotCanvas;
+    }
+
+    function milkFor() {
+      var phone = cssW < 700 && cssH > cssW;
+      return phone && o.milkOpacityMobile != null ? o.milkOpacityMobile : o.milkOpacity;
+    }
+
     function paintFrame() {
       bctx.globalCompositeOperation = 'source-over';
       bctx.globalAlpha = 1;
       bctx.clearRect(0, 0, W, H);
-      if (o.paint) o.paint(bctx, photo, W, H, { dpr: dpr, focus: o.focus, live: live });
-      else drawCover(bctx, photo, W, H, 0, o.focus);
+      var src = sourceFor(photo);
+      if (o.paint) o.paint(bctx, src, W, H, { dpr: dpr, focus: o.focus, live: live });
+      else drawCover(bctx, src, W, H, 0, o.focus);
 
       // fog = the same image, blurred, under an uneven milky film
       fctx.globalCompositeOperation = 'source-over';
       fctx.clearRect(0, 0, FW, FH);
       drawBlurred(fctx, baseCanvas, FW, FH, o.blur * dpr * VS);
       var milk = o.milk.join(',');
-      fctx.fillStyle = 'rgba(' + milk + ',' + o.milkOpacity + ')';
+      fctx.fillStyle = 'rgba(' + milk + ',' + milkFor() + ')';
       fctx.fillRect(0, 0, FW, FH);
       // condensation gathers lower down: a touch thicker toward the bottom
       var grad = fctx.createLinearGradient(0, 0, 0, FH);
