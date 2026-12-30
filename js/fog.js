@@ -145,15 +145,69 @@
       ctx.filter = 'none';
       return;
     }
-    // Fallback (older Safari): shrink, then scale back up with smoothing.
-    var f = Math.max(4, radius / 2);
-    var small = makeCanvas(w / f, h / f);
-    var sctx = small.getContext('2d');
-    sctx.imageSmoothingQuality = 'high';
-    sctx.drawImage(src, 0, 0, small.width, small.height);
+    // Safari (iPhone included) has no canvas filters: shrink in halves, blur the small copy, scale back up
+    var small = softCopy(src, w, h, radius);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(small, -radius, -radius, w + radius * 2, h + radius * 2);
+    ctx.drawImage(small, 0, 0, w, h);
+  }
+
+  // A small, blurred copy of `src` scaled to w×h: blurring `radius` px at that size.
+  // Three box blurs in a row look the same as a gaussian blur; done on the small copy, so it's cheap.
+  var halves = [], softCanvas = null;
+  function softCopy(src, w, h, radius) {
+    var f = Math.max(1, radius / 2.5);
+    var sw = Math.max(1, Math.round(w / f)), sh = Math.max(1, Math.round(h / f));
+    var cur = src, cw = src.videoWidth || src.naturalWidth || src.width, ch = src.videoHeight || src.naturalHeight || src.height;
+    for (var i = 0; cw / 2 > sw && ch / 2 > sh; i++) {
+      cw = Math.round(cw / 2); ch = Math.round(ch / 2);
+      var hc = halves[i] || (halves[i] = makeCanvas(cw, ch));
+      if (hc.width !== cw || hc.height !== ch) { hc.width = cw; hc.height = ch; }
+      var hx = hc.getContext('2d');
+      hx.clearRect(0, 0, cw, ch);
+      hx.drawImage(cur, 0, 0, cw, ch);
+      cur = hc;
+    }
+    if (!softCanvas) softCanvas = makeCanvas(sw, sh);
+    if (softCanvas.width !== sw || softCanvas.height !== sh) { softCanvas.width = sw; softCanvas.height = sh; }
+    var sx = softCanvas.getContext('2d');
+    sx.clearRect(0, 0, sw, sh);
+    sx.imageSmoothingQuality = 'high';
+    sx.drawImage(cur, 0, 0, sw, sh);
+    var r = Math.max(1, Math.round(radius / f * 0.8));
+    try {
+      var img = sx.getImageData(0, 0, sw, sh);
+      boxBlur(img.data, sw, sh, r); boxBlur(img.data, sw, sh, r); boxBlur(img.data, sw, sh, r);
+      sx.putImageData(img, 0, 0);
+    } catch (e) { /* pixels can't be read (page opened from a file): the shrunk copy is still soft */ }
+    return softCanvas;
+  }
+
+  // one box blur, across then down; colours are weighted by alpha so see-through parts don't darken
+  var tmpRow = null;
+  function boxBlur(d, w, h, r) {
+    var n = w * h, i, p;
+    for (i = 0; i < n; i++) { p = i * 4; var al = d[p + 3] / 255; d[p] *= al; d[p + 1] *= al; d[p + 2] *= al; }
+    var len = Math.max(w, h) * 4;
+    if (!tmpRow || tmpRow.length < len) tmpRow = new Float32Array(len);
+    pass(d, w, h, r, 4, w * 4);    // across
+    pass(d, h, w, r, w * 4, 4);    // down
+    for (i = 0; i < n; i++) { p = i * 4; var a2 = d[p + 3]; if (a2) { var k = 255 / a2; d[p] *= k; d[p + 1] *= k; d[p + 2] *= k; } }
+  }
+  function pass(d, len, lines, r, step, lineStep) {
+    var div = 2 * r + 1, row = tmpRow;
+    for (var l = 0; l < lines; l++) {
+      var base = l * lineStep;
+      for (var c = 0; c < 4; c++) {
+        var sum = 0, j;
+        for (j = -r; j <= r; j++) sum += d[base + Math.min(len - 1, Math.max(0, j)) * step + c];
+        for (j = 0; j < len; j++) {
+          row[j * 4 + c] = sum / div;
+          sum += d[base + Math.min(len - 1, j + r + 1) * step + c] - d[base + Math.max(0, j - r) * step + c];
+        }
+      }
+      for (j = 0; j < len * 4; j++) d[base + (j >> 2) * step + (j & 3)] = row[j];
+    }
   }
 
   function easeInOut(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
@@ -654,6 +708,7 @@
     makeCanvas: makeCanvas,
     drawCover: drawCover,
     drawBlurred: drawBlurred,
-    supportsFilter: supportsFilter
+    supportsFilter: supportsFilter,
+    softCopy: softCopy
   };
 })();

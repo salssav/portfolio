@@ -76,6 +76,23 @@
     }
     Fog.drawCover(ctx, img, w, h, 0, focus);
     ctx.filter = 'none';
+    if (!Fog.supportsFilter) {
+      // Safari has no canvas filters: the same fading, done with blending
+      if (o.saturate < 1) {              // 'saturation' with grey takes the colour out; the alpha says how much
+        ctx.globalCompositeOperation = 'saturation';
+        ctx.globalAlpha = 1 - o.saturate;
+        ctx.fillStyle = '#808080';
+        ctx.fillRect(0, 0, w, h);
+      }
+      if (o.contrast < 1) {              // contrast below 1 is the same as mixing in mid grey
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 1 - o.contrast;
+        ctx.fillStyle = '#808080';
+        ctx.fillRect(0, 0, w, h);
+      }
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
+    }
     if (o.lift > 0) {
       // 'screen' with a dark grey raises the shadows smoothly and leaves the highlights alone
       ctx.globalCompositeOperation = 'screen';

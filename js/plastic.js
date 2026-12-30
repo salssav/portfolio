@@ -38,6 +38,19 @@
     return c;
   }
 
+  // blur `src` onto `g`; Safari has no canvas filters, so there it uses fog.js's soft copy instead
+  function drawSoft(g, src, radius) {
+    if (window.Fog && !Fog.supportsFilter) {
+      g.imageSmoothingEnabled = true;
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(Fog.softCopy(src, src.width, src.height, radius), 0, 0, src.width, src.height);
+      return;
+    }
+    g.filter = 'blur(' + radius + 'px)';
+    g.drawImage(src, 0, 0);
+    g.filter = 'none';
+  }
+
   // Draws on neutral grey: with mix-blend-mode "hard-light", grey changes nothing,
   // lighter grey lifts the photo and darker grey shades it.
   function drawCreases(canvas, s, o) {
@@ -74,12 +87,12 @@
       line(bpts, 0, 0, light ? 'rgba(255,255,255,' + (0.14 * o.creases) + ')' : 'rgba(0,0,0,' + (0.09 * o.creases) + ')', (50 + rnd() * 120) * s, sw);
     }
     t = creaseCtx;
-    g.filter = 'blur(' + (40 * s) + 'px)';
-    g.drawImage(swell, 0, 0);
-    g.filter = 'none';
+    drawSoft(g, swell, 40 * s);
 
-    // 2. creases: long, mostly straight, with a kink or two
-    for (i = 0; i < o.count; i++) {
+    // 2. creases: long, mostly straight, with a kink or two.
+    // `count` is for a laptop-sized screen; a phone gets fewer, so they aren't crowded
+    var area = (w / s) * (h / s), count = Math.round(o.count * Math.min(1, Math.sqrt(area / (1280 * 720))));
+    for (i = 0; i < count; i++) {
       var x = rnd() * w, y = rnd() * h, a = rnd() * Math.PI * 2;
       var len = diag * (0.15 + Math.pow(rnd(), 1.5) * 0.6);
       var segs = 1 + (rnd() * 3 | 0), step = len / segs;
@@ -98,9 +111,7 @@
       line(pts, nx * off, ny * off, 'rgba(0,0,0,' + (0.32 * k2) + ')', (1.5 + rnd() * 3) * s);
     }
 
-    g.filter = 'blur(' + (o.softness * s) + 'px)';
-    g.drawImage(tmp, 0, 0);
-    g.filter = 'none';
+    drawSoft(g, tmp, o.softness * s);
   }
 
   function mount(el, options) {
