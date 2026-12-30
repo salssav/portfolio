@@ -143,9 +143,17 @@ h1, h2, h3, p { margin: 0; font-weight: 400; }
   .site-header { position: static; padding: var(--gutter) var(--gutter) 0; }
 }
 
+/* the name in the menu: in full on desktop, shortened on phones */
+.name-short { display: none; }
+@media (max-width: 700px) {
+  .name-long { display: none; }
+  .name-short { display: inline; }
+}
+
 .page {
   padding: var(--gutter);
-  padding-left: calc(var(--gutter) + 9rem); /* clear the menu */
+  padding-left: calc(var(--gutter) + 11rem); /* clear the menu (and the full name) */
+  padding-right: calc(var(--gutter) + 14rem); /* …and the clock: in a narrow window the text wraps instead of running under it */
 }
 @media (max-width: 700px) {
   .page { padding: 2.5rem var(--gutter) var(--gutter); }
