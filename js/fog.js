@@ -1,21 +1,13 @@
 /*
  * fog.js — "behind the plastic"
+ * The visitor wipes the fog away to reveal the photo underneath; when they stop, it comes back.
  *
- * A foggy, translucent film over a photo. The visitor wipes it away with the
- * cursor (or a finger), and it slowly comes back when they stop.
- *
- *   Fog.mount(element, { media: element.querySelector('img, video') })
- *
- * Works with a photo (<img>) or a video (<video>: .mp4, .mov, .webm).
- * Keep that element inside the fogged element: it carries the alt text
- * (or aria-label) and still shows if JavaScript fails. Once the fog is ready the element gets
- * the class "fog-ready", and the photo is drawn on canvas instead, so it can
- * be treated (see js/ethereal.js and the `paint` option).
+ * Works with photos (<img>) and videos (<video>: .mp4, .mov, .webm).
  *
  * Layers, bottom to top:
- *   base    the photo, sharp, with any treatment            (once; every frame for video)
- *   fog     base blurred + milky film (+ optional scan)      (once; every frame for video)
- *   mask    where the fog has been wiped                     (low-res, soft)
+ *   base the photo, sharp, with any treatment            (once; every frame for video)
+ *   fog   base blurred + milky film (+ optional scan)      (once; every frame for video)
+ *   mask   where the fog has been wiped                     (low-res, soft)
  *   visible canvas = fog − mask, drawn over base.
  */
 (function () {
@@ -24,7 +16,7 @@
   var DEFAULTS = {
     media: null,             // the <img> or <video> under the fog (or give src for a photo)
     src: null,               // photo url, if there's no media element
-    focus: [0.5, 0.5],       // which point of the photo stays in frame when cropped (0–1, 0–1)
+    focus: [0.5, 0.5],       // the point of the photo that stays in frame when cropped (0–1, 0–1)
     paint: null,             // function (ctx, img, w, h, info) that draws the treated photo; null = plain
     texture: null,           // optional url of a scanned plastic/resin texture, laid on the fog
     textureBlend: 'screen',
@@ -38,13 +30,13 @@
     brush: 95,               // brush radius, css px (scaled down on small screens); with fingers: half the hand's width
     brushShape: 'fingers',   // 'fingers' = streaks like a hand wiping a cold window, 'round' = a soft circle
     fingers: 4,              // how many fingers (mouse); a touch screen wipes with the one real finger
-    palm: 0.14,              // how much the palm thins the fog between the fingers (0–1)
+    palm: 0.52,              // how much the palm thins the fog between the fingers (0–1)
     framing: null,           // per background, on phones: { 'photo.jpg': { lower: 0.2 } } moves that photo down
                              // by 20% of the screen; the gap above fades into the fog colour
     fingerStrength: 0.3,     // mouse: how much fog each finger clears per step (0–1)
     fingerEdge: 0.55,        // softness of a finger track's edge (0.2 = crisp, like a real wipe; 0.6 = soft)
     handSize: 1.15,          // the hand: each finger's size (1 = the base finger)
-    handSpread: 1.9,         // the hand: distance between fingers, in finger radii (lower = closer together)
+    handSpread: 1.6,         // the hand: distance between fingers, in finger radii (lower = closer together)
     handStrokes: true,       // the hand wipes in short strokes (press, smear, lift) instead of one endless line
     oneFinger: false,        // true: the mouse wipes with one finger too, the same as a touch screen
     drips: 0,                // drops of water running down from the tracks: 0 = none, 1 = a few, 2 = lots

@@ -12,3 +12,10 @@ originals/
 
 # my own notes (were README.md): kept here, not on GitHub
 NOTES.md
+
+# Secrets and private settings: never publish these (the site doesn't use any, this is a safety net)
+.env
+.env.*
+*.pem
+*.key
+.claude/
