@@ -23,6 +23,9 @@
     milk: [246, 246, 244],    // a white film, to match the white site
     milkOpacity: 0.44,        // how thick the fog is (0–1)
     milkOpacityMobile: 0.70,  // thicker on phones, so the photo stays hidden until wiped
+    framing: {                // on phones only, per background
+      'selfie2.jpg': { lower: 0.2 } // move it down 20% of the screen, so the face isn't under the menu
+    },
     rotateToFit: 'left',      // on a portrait phone, landscape photos/videos turn a quarter to fill the screen:
                               // 'left' (counter-clockwise), 'right' (clockwise) or false (no turning)
 
@@ -37,8 +40,8 @@
     brush: 60,                // size in px: with fingers, half the hand's width; round: the circle's radius
     fingers: 4,               // how many fingers (on phones it's the one real finger)
     palm: 0.9,               // how much the palm thins the fog between fingers (0–1)
-    touchSize: 2.2,           // phones: how wide the finger wipes (1 = one mouse finger)
-    touchStrength: 0.6,       // phones: how much fog one swipe clears (0–1)
+    touchSize: 1.8,           // phones: how wide the finger wipes (1 = one mouse finger)
+    touchStrength: 0.76,       // phones: how much fog one swipe clears (0–1)
 
     // mystical look
     paint: window.Ethereal && Ethereal.painter({

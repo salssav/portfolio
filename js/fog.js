@@ -39,6 +39,8 @@
     brushShape: 'fingers',   // 'fingers' = streaks like a hand wiping a cold window, 'round' = a soft circle
     fingers: 4,              // how many fingers (mouse); a touch screen wipes with the one real finger
     palm: 0.14,              // how much the palm thins the fog between the fingers (0–1)
+    framing: null,           // per background, on phones: { 'photo.jpg': { lower: 0.2 } } moves that photo down
+                             // by 20% of the screen; the gap above fades into the fog colour
     touchSize: 1.4,          // touch screens: the finger's size, compared with one mouse finger
     touchStrength: 0.39,     // touch screens: how much fog each touch clears (0–1)
     returnDelay: 900,        // ms of stillness before the fog starts coming back
@@ -321,8 +323,43 @@
       return rotCanvas;
     }
 
+    // a phone held upright
+    function isPhone() { return cssW < 700 && cssH > cssW; }
+
+    // the framing set for the current background (by file name), if any
+    function framingFor(media) {
+      if (!o.framing || !isPhone()) return null;
+      var url = media.currentSrc || media.src || '';
+      var name = decodeURIComponent(url.split('?')[0].split('/').pop() || '');
+      return o.framing[name] || null;
+    }
+
+    // move the picture down by `lower` of the screen; above it, the fog colour fades in
+    var frameCanvas = null;
+    function lowered(src, lower) {
+      if (!frameCanvas) frameCanvas = makeCanvas(W, H);
+      if (frameCanvas.width !== W || frameCanvas.height !== H) { frameCanvas.width = W; frameCanvas.height = H; }
+      var f = frameCanvas.getContext('2d'), dy = Math.round(H * lower);
+      f.setTransform(1, 0, 0, 1, 0, 0);
+      f.clearRect(0, 0, W, H);
+      f.translate(0, dy);
+      drawCover(f, src, W, H, 0, o.focus);
+      f.setTransform(1, 0, 0, 1, 0, 0);
+      var milk = o.milk.join(',');
+      f.fillStyle = 'rgb(' + milk + ')';        // the gap: solid fog colour…
+      f.fillRect(0, 0, W, dy);
+      var fade = Math.round(H * 0.18);             // …melting into the photo below it
+      var g = f.createLinearGradient(0, dy, 0, dy + fade);
+      [[0, 1], [0.25, 0.8], [0.5, 0.45], [0.75, 0.15], [1, 0]].forEach(function (st) {
+        g.addColorStop(st[0], 'rgba(' + milk + ',' + st[1] + ')');
+      });
+      f.fillStyle = g;
+      f.fillRect(0, dy, W, fade);
+      return frameCanvas;
+    }
+
     function milkFor() {
-      var phone = cssW < 700 && cssH > cssW;
+      var phone = isPhone();
       return phone && o.milkOpacityMobile != null ? o.milkOpacityMobile : o.milkOpacity;
     }
 
@@ -331,6 +368,8 @@
       bctx.globalAlpha = 1;
       bctx.clearRect(0, 0, W, H);
       var src = sourceFor(photo);
+      var framing = framingFor(photo);
+      if (framing && framing.lower > 0) src = lowered(src, framing.lower);
       if (o.paint) o.paint(bctx, src, W, H, { dpr: dpr, focus: o.focus, live: live });
       else drawCover(bctx, src, W, H, 0, o.focus);
 
