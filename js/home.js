@@ -42,9 +42,10 @@
     palm: 0,                  // how much the palm thins the fog between fingers (0–1): 0 keeps the fingers apart
     fingerStrength: 0.5,      // how clear each finger track is (0–1)
     fingerEdge: 0.28,         // edge of a track: 0.2 = crisp like a real wipe, 0.6 = soft
-    drips: 1,                 // water running down from the tracks: 0 = none, 1 = a few, 2 = lots
-    touchSize: 1.6,           // phones: how wide the finger wipes (1 = one mouse finger)
-    touchStrength: 0.8,       // phones: how much fog one swipe clears (0–1)
+    drips: 0,                 // water running down from the tracks: 0 = none, 1 = a few, 2 = lots
+    oneFinger: true,          // desktop wipes with one finger too, like on phones (false = the whole hand)
+    touchSize: 1.6,           // one-finger wipe: how wide (1 = one finger of the hand)
+    touchStrength: 0.8,       // one-finger wipe: how much fog one swipe clears (0–1)
 
     // mystical look
     paint: window.Ethereal && Ethereal.painter({

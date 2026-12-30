@@ -43,6 +43,7 @@
                              // by 20% of the screen; the gap above fades into the fog colour
     fingerStrength: 0.3,     // mouse: how much fog each finger clears per step (0–1)
     fingerEdge: 0.55,        // softness of a finger track's edge (0.2 = crisp, like a real wipe; 0.6 = soft)
+    oneFinger: false,        // true: the mouse wipes with one finger too, the same as a touch screen
     drips: 0,                // drops of water running down from the tracks: 0 = none, 1 = a few, 2 = lots
     touchSize: 1.4,          // touch screens: the finger's size, compared with one mouse finger
     touchStrength: 0.39,     // touch screens: how much fog each touch clears (0–1)
@@ -627,7 +628,7 @@
           var fsteps = Math.max(1, Math.ceil(fd / (fingerR * FINGER_STEP)));
           for (var j = 1; j <= fsteps; j++) {
             travel += fd / fsteps;
-            stampHand(last[0] + fx * j / fsteps, last[1] + fy * j / fsteps, pointerType !== 'mouse');
+            stampHand(last[0] + fx * j / fsteps, last[1] + fy * j / fsteps, o.oneFinger || pointerType !== 'mouse');
           }
           mctx.globalAlpha = 1;
         }
