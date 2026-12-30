@@ -17,7 +17,21 @@
     seed: 1                   // change for a different pattern of folds
   });
 
-  var fog = Fog.mount(hero, {
+  // Desktop finger strokes to try: add ?brush=a, ?brush=b or ?brush=c to the address.
+  // (Without it, the settings below are used.)
+  var BRUSHES = {
+    a: { handStrokes: true,  handSize: 1.05, handSpread: 2.6, fingerEdge: 0.28, fingerStrength: 0.6 },  // short strokes, crisp
+    b: { handStrokes: false, handSize: 1.1,  handSpread: 2.3, fingerEdge: 0.28, fingerStrength: 0.6 },  // one long smear, crisp
+    c: { handStrokes: true,  handSize: 1.3,  handSpread: 2.0, fingerEdge: 0.5,  fingerStrength: 0.5 }   // short strokes, soft and close
+  };
+  var brushTry = BRUSHES[(location.search.match(/[?&]brush=(\w)/) || [])[1]];
+
+  function withBrush(options) {
+    if (brushTry) for (var k in brushTry) options[k] = brushTry[k];
+    return options;
+  }
+
+  var fog = Fog.mount(hero, withBrush({
     media: hero.querySelector('.hero__photo'), // the photo or video in index.html
     focus: [0.5, 0.5],        // which point stays in frame when cropped (0–1 across, 0–1 down)
     milk: [246, 246, 244],    // a white film, to match the white site
@@ -37,15 +51,19 @@
 
     // the wipe: 'fingers' = a hand smearing a cold window, 'round' = a soft circle
     brushShape: 'fingers',
-    brush: 60,                // size in px: with fingers, half the hand's width; round: the circle's radius
+    brush: 56,                // size in px: with fingers, half the hand's width; round: the circle's radius
     fingers: 4,               // how many fingers (on phones it's the one real finger)
     palm: 0,                  // how much the palm thins the fog between fingers (0–1): 0 keeps the fingers apart
-    fingerStrength: 0.5,      // how clear each finger track is (0–1)
+    fingerStrength: 0.6,      // desktop hand: how clear each finger track is (0–1)
+    handSize: 1.05,           // desktop hand: how wide each finger is
+    handSpread: 2.6,          // desktop hand: how far apart the fingers are (lower = closer)
     fingerEdge: 0.28,         // edge of a track: 0.2 = crisp like a real wipe, 0.6 = soft
     drips: 0,                 // water running down from the tracks: 0 = none, 1 = a few, 2 = lots
-    oneFinger: true,          // desktop wipes with one finger too, like on phones (false = the whole hand)
+    oneFinger: false,         // true: desktop wipes with one finger too, like on phones (false = the whole hand)
     touchSize: 1.6,           // one-finger wipe: how wide (1 = one finger of the hand)
     touchStrength: 0.8,       // one-finger wipe: how much fog one swipe clears (0–1)
+
+    handStrokes: true,        // desktop hand: wipes in short strokes (press, smear, lift); false = one long smear
 
     // mystical look
     paint: window.Ethereal && Ethereal.painter({
@@ -67,7 +85,7 @@
       requestAnimationFrame(function () { hero.classList.add('is-fogged'); });
       startSlideshow();
     }
-  });
+  }));
 
   function startSlideshow() {
     var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
