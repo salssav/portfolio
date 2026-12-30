@@ -3,6 +3,17 @@
   var hero = document.querySelector('.hero');
   if (!hero || !window.Fog) return;
 
+  // Background slideshow: the photos/videos in assets/homeBack, in this order.
+  // Adding a file to the folder isn't enough: add its name to this list too.
+  var BACKGROUNDS = [
+    'assets/homeBack/image00002.jpeg',
+    'assets/homeBack/selfie2.JPG',
+    'assets/homeBack/IMG_6557.mov',
+    'assets/homeBack/image00004.jpeg',
+    'assets/homeBack/selfieboard.JPG'
+  ];
+  var SWITCH_EVERY = 30000;   // ms each one stays (30 s)
+
   // The plastic film over the photo: creases + a glossy sheen
   if (window.Plastic) Plastic.mount(hero, {
     creases: 0.8,            // 0 = no folds, 1 = strong folds
@@ -13,10 +24,12 @@
     seed: 1                   // change for a different pattern of folds
   });
 
-  Fog.mount(hero, {
+  var fog = Fog.mount(hero, {
     media: hero.querySelector('.hero__photo'), // the photo or video in index.html
     focus: [0.5, 0.5],        // which point stays in frame when cropped (0–1 across, 0–1 down)
     milk: [246, 246, 244],    // a white film, to match the white site
+
+    fadeTime: 2800,           // ms for one background to melt into the next
 
     // how quickly the fog comes back
     returnDelay: 350,         // ms of stillness before it starts
@@ -24,9 +37,9 @@
 
     // the wipe: 'fingers' = a hand smearing a cold window, 'round' = a soft circle
     brushShape: 'fingers',
-    brush: 50,                // size in px: with fingers, half the hand's width; round: the circle's radius
-    fingers: 5,               // how many fingers (on phones it's the one real finger)
-    palm: 0.14,               // how much the palm thins the fog between fingers (0–1)
+    brush: 60,                // size in px: with fingers, half the hand's width; round: the circle's radius
+    fingers: 4,               // how many fingers (on phones it's the one real finger)
+    palm: 0.9,               // how much the palm thins the fog between fingers (0–1)
 
     // mystical look
     paint: window.Ethereal && Ethereal.painter({
@@ -46,6 +59,36 @@
     onReady: function () {
       // let the browser paint the sharp image first, then it steams up
       requestAnimationFrame(function () { hero.classList.add('is-fogged'); });
+      startSlideshow();
     }
   });
+
+  function startSlideshow() {
+    var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (BACKGROUNDS.length < 2 || reduced) return; // reduced motion: keep the first one
+
+    // start from whichever one is in index.html
+    var current = hero.querySelector('.hero__photo').getAttribute('src');
+    var i = Math.max(0, BACKGROUNDS.indexOf(current));
+
+    function next() {
+      // wait while the tab is hidden: nobody's looking
+      if (document.hidden) {
+        document.addEventListener('visibilitychange', function again() {
+          document.removeEventListener('visibilitychange', again);
+          next();
+        });
+        return;
+      }
+      i = (i + 1) % BACKGROUNDS.length;
+      fog.setMedia(BACKGROUNDS[i]).then(schedule);
+    }
+    function schedule() {
+      setTimeout(next, SWITCH_EVERY);
+      // warm up the next photo in the background so it's ready on time (videos load when needed)
+      var upcoming = BACKGROUNDS[(i + 1) % BACKGROUNDS.length];
+      if (!/\.(mp4|mov|m4v|webm)$/i.test(upcoming)) { var warm = new Image(); warm.src = upcoming; }
+    }
+    schedule();
+  }
 })();

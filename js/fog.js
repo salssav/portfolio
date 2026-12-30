@@ -38,6 +38,7 @@
     palm: 0.14,              // how much the palm thins the fog between the fingers (0–1)
     returnDelay: 900,        // ms of stillness before the fog starts coming back
     returnTime: 4200,        // ms for it to fully come back
+    fadeTime: 2800,          // ms for one photo/video to melt into the next (setMedia)
     hover: true,             // mouse wipes on hover; touch/pen always wipe on drag
     reducedMotion: null,     // null = follow the OS setting
     onReady: null,
@@ -177,6 +178,7 @@
     var VS = 1;              // size of the fog canvases relative to the base
     var MS = MASK_SCALE;     // size of the mask relative to the base
     var lastFrame = -1;
+    var fading = false, fadeStart = 0, prevVisible = null; // crossfade between photos (setMedia)
 
     var photo = null, scan = null;
     var fog, fctx, tex, mask, mctx, brushImg, fingerImg, fingerR = 0;
@@ -283,6 +285,18 @@
           ctx.drawImage(tex, 0, 0);
         }
       }
+      // switching to a new photo: melt from what was on screen to the new state
+      if (fading) {
+        var t = Math.min(1, (performance.now() - fadeStart) / o.fadeTime), e = easeInOut(t);
+        ctx.globalCompositeOperation = 'destination-in';   // new state × e
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = 'rgba(0,0,0,' + e + ')';
+        ctx.fillRect(0, 0, FW, FH);
+        ctx.globalCompositeOperation = 'lighter';          // + old state × (1 − e)
+        ctx.globalAlpha = 1 - e;
+        ctx.drawImage(prevVisible, 0, 0, FW, FH);
+        if (t >= 1) { fading = false; prevVisible = null; }
+      }
       ctx.globalCompositeOperation = 'source-over';
       ctx.globalAlpha = 1;
     }
@@ -299,7 +313,7 @@
 
     function tick(now) {
       raf = 0;
-      if ((!hasMask && !live) || !visible || destroyed) return;
+      if ((!hasMask && !live && !fading) || !visible || destroyed) return;
       var dt = Math.min(100, now - (lastTick || now));
       lastTick = now;
       var idle = now - lastMove;
@@ -326,7 +340,7 @@
         }
       }
       render();
-      if (hasMask || live) raf = requestAnimationFrame(tick);
+      if (hasMask || live || fading) raf = requestAnimationFrame(tick);
     }
 
     function wake() {
@@ -518,7 +532,70 @@
       el.classList.add('fog-failed');
     });
 
+    function copyOf(src) {
+      var c = makeCanvas(src.width, src.height);
+      c.getContext('2d').drawImage(src, 0, 0);
+      return c;
+    }
+
+    // Change the photo/video under the fog. The new one loads in the
+    // background; then the window mists over again while it melts in.
+    function setMedia(src) {
+      if (!ready || destroyed) return Promise.resolve(false);
+      var label = media.getAttribute('alt') || media.getAttribute('aria-label') || '';
+      var next;
+      if (VIDEO_FILE.test(src)) {
+        next = document.createElement('video');
+        next.setAttribute('aria-label', label);
+        next.preload = 'auto';
+      } else {
+        next = document.createElement('img');
+        next.alt = label;
+        next.decoding = 'async';
+      }
+      next.className = media.className;
+      next.src = src;
+      el.insertBefore(next, media); // hidden like the current one (the canvas shows it)
+
+      var loading = next.tagName === 'VIDEO' ? loadVideo(next)
+        : (next.decode ? next.decode().then(function () { return next; }) : loadImage(src));
+
+      return loading.then(function () {
+        if (destroyed) return false;
+        // what's on screen right now, to fade away from
+        prevVisible = copyOf(canvas);
+        var prevBase = copyOf(baseCanvas);
+        prevBase.className = 'hero__base';
+        prevBase.setAttribute('aria-hidden', 'true');
+        prevBase.style.transition = 'opacity ' + o.fadeTime + 'ms cubic-bezier(0.45, 0, 0.55, 1)';
+        el.insertBefore(prevBase, baseCanvas.nextSibling);
+
+        // swap the media
+        var old = media;
+        if (old.tagName === 'VIDEO') { old.pause(); old.removeAttribute('src'); old.load(); }
+        old.parentNode.removeChild(old);
+        media = photo = next;
+        isVideo = next.tagName === 'VIDEO';
+        live = isVideo && !reduced;
+        if (live) { var p = next.play(); if (p && p.catch) p.catch(function () {}); }
+        else if (isVideo) next.pause();
+        lastFrame = -1;
+
+        build();          // paints the new photo + fresh fog (wiped spots mist over)
+        fading = true;
+        fadeStart = performance.now();
+        wake();
+        requestAnimationFrame(function () { prevBase.style.opacity = '0'; });
+        setTimeout(function () { if (prevBase.parentNode) prevBase.parentNode.removeChild(prevBase); }, o.fadeTime + 100);
+        return true;
+      }).catch(function () {
+        if (next.parentNode) next.parentNode.removeChild(next); // couldn't load: keep the current one
+        return false;
+      });
+    }
+
     return {
+      setMedia: setMedia,
       destroy: function () {
         destroyed = true;
         if (raf) cancelAnimationFrame(raf);
