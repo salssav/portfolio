@@ -112,14 +112,10 @@ h1, h2, h3, p { margin: 0; font-weight: 400; }
   font-size: var(--size-small);
   letter-spacing: 0.02em;
   line-height: 1.6;
-  background-image: linear-gradient(currentColor, currentColor);
-  background-size: 0% 1px;
-  background-position: 0 100%;
-  background-repeat: no-repeat;
-  transition: color 0.35s ease, background-size 0.35s ease;
+  transition: color 0.35s ease;
 }
 .nav a:hover,
-.nav a:focus-visible { color: var(--ink); background-size: 100% 1px; }
+.nav a:focus-visible { color: var(--ink); }
 .nav a[aria-current="page"] { color: var(--ink); }
 
 .visually-hidden {
@@ -166,7 +162,6 @@ p.links {
   text-decoration-thickness: 1px;
   text-underline-offset: 0.15em;
 }
-.links a:hover { text-decoration-thickness: 2px; }
 
 /* contact: one short line and the email, in the middle of the page */
 .contact {
@@ -185,7 +180,7 @@ p.links {
 }
 .contact p { margin: 0; }
 
-/* Instagram, bottom right (every page except Home): regular text colour, underline on hover */
+/* Instagram, bottom right (every page except Home): regular text colour, italic on hover */
 .site-ig {
   position: fixed;
   right: var(--gutter);
@@ -194,11 +189,6 @@ p.links {
   font-size: var(--size-small);
   letter-spacing: 0.02em;
   line-height: 1.6;
-  background-image: linear-gradient(currentColor, currentColor);
-  background-size: 0% 1px;
-  background-position: 0 100%;
-  background-repeat: no-repeat;
-  transition: background-size 0.35s ease;
 }
 .site-ig:hover,
-.site-ig:focus-visible { background-size: 100% 1px; }
+.site-ig:focus-visible { font-style: italic; }

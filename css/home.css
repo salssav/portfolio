@@ -63,17 +63,21 @@
   text-shadow: 0 0 1em #fff, 0 0 0.3em #fff;
 }
 
-/* the small line at the bottom */
+/* the small line: running up the right edge, in Sneaky Times */
 .home__line {
   position: fixed;
   z-index: 10;
-  left: var(--gutter);
-  bottom: 0.5rem;            /* close to the very bottom edge */
+  right: 0.5rem;             /* close to the very edge */
+  bottom: var(--gutter);
   margin: 0;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg); /* reads from the bottom up */
   color: rgb(28 28 28 / 0.42); /* the same see-through grey as the menu */
-  font-size: 0.6875rem;      /* 11px, a step below the menu */
+  font-family: var(--font-display);
+  font-size: 0.875rem;       /* 14px: a serif needs a touch more size than the mono */
   letter-spacing: 0.02em;
-  line-height: 1.6;
+  line-height: 1;
+  white-space: nowrap;
   pointer-events: none;      /* the wipe carries on over it */
 }
 
