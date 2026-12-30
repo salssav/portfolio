@@ -54,6 +54,9 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 img, canvas { display: block; max-width: 100%; }
+
+/* selected text: white on black */
+::selection { background: var(--ink); color: #fff; }
 a { color: inherit; text-decoration: none; }
 ul { list-style: none; margin: 0; padding: 0; }
 h1, h2, h3, p { margin: 0; font-weight: 400; }
