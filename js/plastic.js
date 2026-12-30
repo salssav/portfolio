@@ -151,6 +151,7 @@
     if (!reduced && o.follow > 0) {
       var pending = false, px = 0, py = 0;
       el.addEventListener('pointermove', function (e) {
+        if (e.pointerType && e.pointerType !== 'mouse') return; // a finger is wiping: the film stays put
         var r = el.getBoundingClientRect();
         px = ((e.clientX - r.left) / r.width - 0.5) * 2;
         py = ((e.clientY - r.top) / r.height - 0.5) * 2;
