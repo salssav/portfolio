@@ -21,6 +21,8 @@ That makes the web versions in `assets/homeBack` (photos resized, location and c
 
 The site is published with GitHub Pages from the `main` branch: every push goes live within a minute or two.
 
+Browsers keep the CSS and JS for up to 10 minutes. So that a change shows up straight away, the pages link them with a version tag (`base.css?v=2`): after changing any CSS or JS, raise the number in all four `index.html` files.
+
 ### Connecting a domain
 
 1. In the repository on GitHub: **Settings → Pages → Custom domain**, enter the domain (e.g. `example.com`) and save. GitHub adds a `CNAME` file to the repository.
