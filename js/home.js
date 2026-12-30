@@ -85,7 +85,13 @@
         return;
       }
       current = deck.shift();
-      fog.setMedia(current).then(schedule);
+      fog.setMedia(current).then(function (ok) {
+        if (ok) return schedule();
+        // couldn't load (missing or broken file): drop it and move straight on
+        BACKGROUNDS.splice(BACKGROUNDS.indexOf(current), 1);
+        deck = deck.filter(function (s) { return s !== current; });
+        if (BACKGROUNDS.length > 1) next();
+      });
     }
     function schedule() {
       setTimeout(next, SWITCH_EVERY);

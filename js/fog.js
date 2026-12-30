@@ -495,6 +495,14 @@
     var first;
     if (isVideo) first = loadVideo(media);
     else if (media && media.complete && media.naturalWidth) first = Promise.resolve(media);
+    else if (media && media.tagName === 'IMG' && !media.getAttribute('src')) {
+      first = Promise.reject(new Error('no src'));
+    } else if (media && media.tagName === 'IMG') {
+      // wait for the page's own image (if it fails and the page swaps in another, wait for that one)
+      first = new Promise(function (resolve) {
+        media.addEventListener('load', function () { resolve(media); }, { once: true });
+      });
+    }
     else first = loadImage(o.src || (media && (media.currentSrc || media.src)));
     var loads = [first];
     if (o.texture) loads.push(loadImage(o.texture).catch(function () { return null; }));

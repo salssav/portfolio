@@ -15,7 +15,6 @@
       'assets/homeBack/image00002.jpeg',
       'assets/homeBack/selfie2.JPG',
       'assets/homeBack/IMG_6557.mov',
-      'assets/homeBack/image00004.jpeg',
       'assets/homeBack/selfieboard.JPG'
     ];
   </script>
@@ -55,6 +54,11 @@
             v.src = pick;
             img.parentNode.replaceChild(v, img);
           } else {
+            // a missing or broken file: drop it from the list and pick another
+            img.onerror = function () {
+              list.splice(list.indexOf(img.getAttribute('src')), 1);
+              if (list.length) img.src = list[Math.floor(Math.random() * list.length)];
+            };
             img.src = pick;
           }
         })();
@@ -66,7 +70,7 @@
       <canvas class="hero__fog" data-fog aria-hidden="true"></canvas>
     </div>
 
-    <p class="home__line">web dev and creative coder from CDMX based in Lisbon</p>
+    <p class="home__line">from CDMX based in Lisbon</p>
   </main>
 
   <script src="js/fog.js"></script>

@@ -21,7 +21,7 @@
   height: 100%;
 }
 /* keep the face in frame when the photo is cropped (matches `focus` in home.js) */
-.hero__photo { object-fit: cover; object-position: 80% 45%; }
+.hero__photo { color: transparent; /* never show alt text over the fog if a file is missing */ object-fit: cover; object-position: 80% 45%; }
 
 /* once JS is ready, the treated photo on canvas replaces the plain one
    (the <img> stays in the page for its alt text) */
@@ -70,7 +70,8 @@
   left: var(--gutter);
   bottom: var(--gutter);
   margin: 0;
-  font-size: var(--size-small);
+  color: rgb(28 28 28 / 0.42); /* the same see-through grey as the menu */
+  font-size: 0.6875rem;      /* 11px, a step below the menu */
   letter-spacing: 0.02em;
   line-height: 1.6;
   pointer-events: none;      /* the wipe carries on over it */
