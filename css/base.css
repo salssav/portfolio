@@ -182,6 +182,8 @@ p.links {
   line-height: 1.6;
 }
 .contact p { margin: 0; }
+.contact a:hover,
+.contact a:focus-visible { font-style: italic; }
 
 /* Instagram, bottom right (every page except Home): regular text colour, italic on hover */
 .site-ig {
