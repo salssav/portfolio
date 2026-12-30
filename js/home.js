@@ -13,7 +13,7 @@
     count: 22,                // how many creases
     softness: 8,              // higher = softer, more out of focus
     sheen: 1,               // glossy highlight, 0–1
-    follow: 28,               // how far the sheen drifts with the cursor (px)
+    follow: 0,                // how far the sheen drifts with the cursor (px): 0 = the light stays put
     seed: 1                   // change for a different pattern of folds
   });
 
