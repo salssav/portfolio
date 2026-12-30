@@ -90,6 +90,7 @@
 
 /* on the home page the menu floats over the fog on phones too */
 @media (max-width: 700px) {
+  .home__line { bottom: calc(var(--gutter) + 3.5rem); } /* a little higher on phones, clear of the browser bar */
   .home-page .site-header {
     position: fixed;
     top: var(--gutter);

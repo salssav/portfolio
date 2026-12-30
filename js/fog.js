@@ -41,6 +41,9 @@
     palm: 0.14,              // how much the palm thins the fog between the fingers (0–1)
     framing: null,           // per background, on phones: { 'photo.jpg': { lower: 0.2 } } moves that photo down
                              // by 20% of the screen; the gap above fades into the fog colour
+    fingerStrength: 0.3,     // mouse: how much fog each finger clears per step (0–1)
+    fingerEdge: 0.55,        // softness of a finger track's edge (0.2 = crisp, like a real wipe; 0.6 = soft)
+    drips: 0,                // drops of water running down from the tracks: 0 = none, 1 = a few, 2 = lots
     touchSize: 1.4,          // touch screens: the finger's size, compared with one mouse finger
     touchStrength: 0.39,     // touch screens: how much fog each touch clears (0–1)
     returnDelay: 900,        // ms of stillness before the fog starts coming back
@@ -52,7 +55,6 @@
     onFirstWipe: null
   };
 
-  var FINGER_ALPHA = 0.3;    // per stamp: low enough that the water streaks inside each finger show
   var FINGER_STEP = 0.35;    // stamp spacing along a stroke, in finger radii
   var MASK_SCALE = 0.5;      // mask resolution relative to the canvas (it's soft anyway)
   var MAX_PIXELS = 2.4e6;    // cap on canvas size (≈ 2000×1200)
@@ -243,6 +245,7 @@
 
     var photo = null, scan = null;
     var fog, fctx, tex, mask, mctx, brushImg, fingerImg, fingerR = 0;
+    var tipsDone = false;   // fingertip prints made for this stroke
     var dirX = 1, dirY = 0, travel = 0; // smoothed direction of the hand, and distance moved
     var W = 0, H = 0, FW = 0, FH = 0, dpr = 1, cssW = 0, cssH = 0, brushR = 0;
 
@@ -288,7 +291,7 @@
       var minDim = Math.min(cssW, cssH);
       var fingersMode = o.brushShape === 'fingers';
       brushR = Math.max(fingersMode ? 30 : 42, o.brush * Math.min(1, minDim / 820)) * dpr * MS;
-      fingerR = Math.max(3, brushR * 0.3);
+      fingerR = Math.max(3, brushR * 0.34);
       fingerImg = fingersMode ? makeFingerBrush(fingerR) : null;
       brushImg = makeCanvas(brushR * 2, brushR * 2);
       var b = brushImg.getContext('2d');
@@ -448,6 +451,8 @@
         paintFrame();
       }
 
+      if (hasMask && maskAlpha >= 1) runDrips(dt);
+
       if (!hasMask) {
         // nothing wiped: just the fogged video
       } else if (idle < o.returnDelay) {
@@ -461,6 +466,7 @@
           mctx.clearRect(0, 0, mask.width, mask.height);
           hasMask = false;
           maskAlpha = 1;
+          drips.length = 0;
         }
       }
       render();
@@ -488,7 +494,7 @@
         for (var x = 0; x < size; x++) {
           var u = x - r;
           var dist = Math.sqrt((u / rx) * (u / rx) + (v / ry) * (v / ry));
-          var fall = Math.min(1, Math.max(0, (1 - dist) / 0.55));
+          var fall = Math.min(1, Math.max(0, (1 - dist) / o.fingerEdge));
           fall = fall * fall * (3 - 2 * fall); // smoothstep
           d[(y * size + x) * 4 + 3] = Math.round(255 * fall * streak);
         }
@@ -511,19 +517,90 @@
       mctx.restore();
     }
 
+    // real fingers aren't the same width: the little finger (first) narrowest, the middle one widest
+    function fingerSize(i, n) {
+      if (n === 4) return [0.74, 0.94, 1.0, 0.92][i];
+      if (n === 3) return [0.86, 1.0, 0.92][i];
+      if (n === 5) return [0.7, 0.9, 1.0, 0.94, 1.05][i];
+      var c = n > 1 ? Math.abs(i - (n - 1) / 2) / ((n - 1) / 2) : 0;
+      return 1 - c * 0.18;
+    }
+
+    // a fingertip pressed flat on the glass: a round clear print where the stroke starts
+    function stampTip(x, y, scale, alpha) {
+      mctx.save();
+      mctx.globalAlpha = alpha;
+      mctx.translate(x, y);
+      mctx.scale(scale * 0.95, scale * 1.05);
+      mctx.drawImage(fingerImg, -fingerR, -fingerR);
+      mctx.restore();
+    }
+
+    /* drops of water: gather on the lower edge of a track, wait a moment, then run down */
+    var drips = [], DRIP_MAX = 40;
+    function seedDrip(x, y, px, py, r) {
+      if (!o.drips || drips.length >= DRIP_MAX) return;
+      if (Math.random() > 0.012 * o.drips) return;
+      var side = py >= 0 ? 1 : -1;            // the edge of the track that faces down
+      if (Math.abs(py) < 0.25) return;        // a track running straight down has no lower edge
+      var k = dpr * MS;
+      drips.push({
+        x: x + px * side * r * 0.8, y: y + py * side * r * 0.8,
+        wait: 250 + Math.random() * 700,
+        len: (35 + Math.random() * 110) * k, done: 0,
+        speed: (45 + Math.random() * 70) * k,  // px per second, slowing as it runs
+        w: (1.3 + Math.random() * 1.5) * k,
+        wob: Math.random() * 6
+      });
+    }
+    function runDrips(dt) {
+      if (!drips.length) return;
+      mctx.save();
+      mctx.lineCap = 'round';
+      mctx.fillStyle = mctx.strokeStyle = '#000';
+      for (var i = drips.length - 1; i >= 0; i--) {
+        var d = drips[i];
+        if (d.wait > 0) { d.wait -= dt; continue; }
+        var left = 1 - d.done / d.len;
+        var step = Math.min(d.len - d.done, d.speed * Math.sqrt(left) * dt / 1000 + 0.05);
+        var nx = d.x + Math.sin(d.wob + d.done * 0.15) * 0.08 * step, ny = d.y + step;
+        mctx.globalAlpha = 0.55;
+        mctx.lineWidth = d.w * (0.55 + 0.45 * left);   // the trail thins as the drop runs out of water
+        mctx.beginPath(); mctx.moveTo(d.x, d.y); mctx.lineTo(nx, ny); mctx.stroke();
+        d.x = nx; d.y = ny; d.done += step;
+        if (d.done >= d.len - 0.01) {                  // stops: a bead at the end
+          mctx.globalAlpha = 0.8;
+          mctx.beginPath(); mctx.arc(d.x, d.y, d.w * 1.2, 0, Math.PI * 2); mctx.fill();
+          drips.splice(i, 1);
+        }
+      }
+      mctx.restore();
+    }
+
     // the hand at one point of the stroke: fingers side by side across the
     // direction of travel, middle ones reaching a little further, plus the palm
     function stampHand(x, y, single) {
       var angle = Math.atan2(dirY, dirX);
       var px = -dirY, py = dirX; // across the stroke
-      if (single) { stampFinger(x, y, angle, o.touchSize, o.touchStrength); return; }
-      var n = Math.max(1, o.fingers | 0), gap = fingerR * 2.25;
+      var first = !tipsDone;                 // the first step of a stroke: fingertips pressed onto the glass
+      tipsDone = true;
+      if (single) {
+        if (first) stampTip(x, y, o.touchSize, Math.min(1, o.touchStrength * 1.5));
+        stampFinger(x, y, angle, o.touchSize, o.touchStrength);
+        seedDrip(x, y, px, py, fingerR * o.touchSize);
+        return;
+      }
+      var n = Math.max(1, o.fingers | 0), gap = fingerR * 2.15;
       for (var i = 0; i < n; i++) {
         var c = i - (n - 1) / 2;
         var edge = n > 1 ? Math.abs(c) / ((n - 1) / 2) : 0;   // 0 middle → 1 outer finger
         var across = c * gap + Math.sin(travel * 0.02 + i * 1.9) * gap * 0.08; // fingers wobble, never quite parallel
         var along = -edge * edge * gap * 0.6;                    // middle fingers lead
-        stampFinger(x + px * across + dirX * along, y + py * across + dirY * along, angle, 1 - edge * 0.18, FINGER_ALPHA);
+        var size = fingerSize(i, n);
+        var fx = x + px * across + dirX * along, fy = y + py * across + dirY * along;
+        if (first) stampTip(fx, fy, size, Math.min(1, o.fingerStrength * 1.6));
+        stampFinger(fx, fy, angle, size, o.fingerStrength);
+        seedDrip(fx, fy, px, py, fingerR * size);
       }
       if (o.palm > 0) {
         // spread over the stamps that land on one spot, so it's the same however fast you move
@@ -543,7 +620,7 @@
         // fingers: only once there's a direction to drag them in
         if (last) {
           var fx = x - last[0], fy = y - last[1], fd = Math.hypot(fx, fy);
-          if (fd < 0.5) return;
+          if (fd < Math.max(0.5, fingerR * 0.3)) { lastMove = performance.now(); return; } // tiny jitters wait until they add up, so the hand doesn't spin
           // smooth the direction so the hand turns gently instead of jittering
           dirX += (fx / fd - dirX) * 0.35; dirY += (fy / fd - dirY) * 0.35;
           var dl = Math.hypot(dirX, dirY) || 1; dirX /= dl; dirY /= dl;
@@ -584,11 +661,11 @@
       else wipeTo(e.clientX, e.clientY);
     }
     function onDown(e) {
-      down = true; last = null;
+      down = true; last = null; travel = 0; tipsDone = false;
       if (e.pointerType !== 'mouse') onMove(e);
     }
-    function onUp() { down = false; last = null; }
-    function onLeave() { last = null; }
+    function onUp() { down = false; last = null; travel = 0; tipsDone = false; }
+    function onLeave() { last = null; travel = 0; tipsDone = false; }
 
     /* ---------- visibility & size ---------- */
 
