@@ -5,7 +5,7 @@
 
   // Background slideshow: the list is in index.html (window.HOME_BACKGROUNDS).
   var BACKGROUNDS = window.HOME_BACKGROUNDS || [];
-  var SWITCH_EVERY = 12000;   // ms each one stays (12 s)
+  var SWITCH_EVERY = 15000;   // ms each one stays (12 s)
 
   // The plastic film over the photo: creases + a glossy sheen
   if (window.Plastic) Plastic.mount(hero, {
@@ -40,7 +40,7 @@
     brush: 60,                // size in px: with fingers, half the hand's width; round: the circle's radius
     fingers: 4,               // how many fingers (on phones it's the one real finger)
     palm: 0.9,               // how much the palm thins the fog between fingers (0–1)
-    touchSize: 1.8,           // phones: how wide the finger wipes (1 = one mouse finger)
+    touchSize: 1.6,           // phones: how wide the finger wipes (1 = one mouse finger)
     touchStrength: 0.8,       // phones: how much fog one swipe clears (0–1)
 
     // mystical look
